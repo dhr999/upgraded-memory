@@ -142,11 +142,6 @@ section.block::before{content:"";position:absolute;inset:0;background:var(--tile
 h2{font:italic 500 clamp(2rem,6vw,3.2rem)/1.15 var(--serif);color:var(--navy);margin:.2em 0 .5em}
 .lead{max-width:540px;margin:0 auto;font:400 1.25rem/1.6 var(--serif);color:var(--ink)}
 
-.countdown{display:flex;justify-content:center;gap:clamp(10px,3vw,22px);margin:34px 0 0;flex-wrap:wrap}
-.cd{min-width:78px;padding:14px 8px 12px;background:#fff;border:1px solid #d3e8f5;border-radius:44px 44px 14px 14px;box-shadow:0 8px 20px -12px rgba(22,75,115,.35)}
-.cd b{display:block;font:500 2.1rem/1 var(--serif);color:var(--navy)}
-.cd span{font:500 .6rem var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--blue)}
-
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-top:40px}
 .arch{background:#fff;border:1px solid #d3e8f5;border-radius:140px 140px 20px 20px;padding:44px 22px 32px;box-shadow:0 18px 36px -24px rgba(22,75,115,.4)}
 .ico{width:54px;height:54px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--mist),#c4e0f1);color:var(--blue)}
@@ -178,7 +173,7 @@ footer{padding:60px 22px 70px;text-align:center;background:linear-gradient(180de
 footer p{font:italic 400 1.2rem var(--serif);margin-top:10px}
 footer svg{width:30px;height:30px;margin-top:14px}
 
-@media (max-width:520px){.sun{right:6%;top:41%;width:84px}.cd{min-width:68px}}
+@media (max-width:520px){.sun{right:6%;top:41%;width:84px}}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
@@ -315,7 +310,6 @@ footer svg{width:30px;height:30px;margin-top:14px}
       <p class="kicker rv">Save the date</p>
       <h2 class="rv">Come celebrate with us</h2>
       <p class="lead rv">An evening of sea air, good food, lemon-scented cocktails and the people we love most.</p>
-      <div class="countdown rv" id="countdown" aria-live="off"></div>
 
       <div class="cards">
         <div class="arch rv"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
@@ -538,15 +532,6 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
 function startPage(){
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.15});
   document.querySelectorAll('.rv').forEach(el => io.observe(el));
-
-  const cd = document.getElementById('countdown');
-  const tick = () => {
-    const ms = d - new Date();
-    if (ms <= 0){ cd.innerHTML = '<p class="lead">The celebration is here!</p>'; return; }
-    const v = [[Math.floor(ms/864e5),'Days'],[Math.floor(ms/36e5)%24,'Hours'],[Math.floor(ms/6e4)%60,'Mins'],[Math.floor(ms/1e3)%60,'Secs']];
-    cd.innerHTML = v.map(([n,l]) => `<div class="cd"><b>${String(n).padStart(2,'0')}</b><span>${l}</span></div>`).join('');
-  };
-  tick(); setInterval(tick, 1000);
 }
 
 document.getElementById('addCal').addEventListener('click', e => {
