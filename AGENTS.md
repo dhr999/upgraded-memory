@@ -112,13 +112,13 @@ The intro is a portrait stage that covers the viewport:
 |----------|---------|
 | `.intro` | Fixed full-screen overlay, `overflow:hidden`, petal field |
 | `.env` | Centered 9:16 stage, `perspective:1500px` |
-| `.slide` | Wraps the face; `.intro.open .slide { transform: translateY(100%) }` — face slides **down** (1.4s) |
-| `.flap img` | `.intro.open .flap img { transform: rotateX(-180deg) }` — pivots **up** on the screen's top edge (1.1s, 0.1s delay) |
-| `.intro.leave` | Fades the whole overlay out (0.8s) as the hero appears |
+| `.slide` | Wraps the face; `.intro.open .slide { transform: translateY(100%) }` — face slides **down** (2.8s) |
+| `.flap img` | `.intro.open .flap img { transform: rotateX(-180deg) }` — pivots **up** on the screen's top edge (2.2s, 0.2s delay) |
+| `.intro.leave` | Fades the whole overlay out (1.6s) as the hero appears |
 
 Transitions use custom cubic-beziers for a physical "heavy paper" feel:
 - Face: `cubic-bezier(.5,.02,.2,1)` — slow start, long glide
-- Flap: `cubic-bezier(.5,.05,.3,1) .1s` — delayed, snappy pivot
+- Flap: `cubic-bezier(.5,.05,.3,1) .2s` — delayed, snappy pivot
 
 ### JS Sequence (`intro` IIFE)
 ```js
@@ -126,14 +126,14 @@ function open(){
   hint.classList.add('gone');           // fade out "Tap to open"
   body.classList.add('opened');         // hero sits behind while the envelope opens
   intro.classList.add('open');          // face slides + flap pivots
-  setTimeout(reveal, 1000);             // then crossfade to the hero
+  setTimeout(reveal, 2000);             // then crossfade to the hero
 }
 function reveal(){
-  intro.classList.add('leave');         // 0.8s fade
+  intro.classList.add('leave');         // 1.6s fade
   body.classList.remove('locked');      // re-enable scroll
   body.classList.add('opened');         // reveal .invite
-  setTimeout(startPage, 500);           // kick off scroll-reveal
-  setTimeout(() => intro.style.display='none', 1000);
+  setTimeout(startPage, 1000);          // kick off scroll-reveal
+  setTimeout(() => intro.style.display='none', 2000);
 }
 ```
 - Respects `prefers-reduced-motion` → instant reveal
