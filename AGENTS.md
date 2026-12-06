@@ -120,7 +120,7 @@ The intro is a portrait stage that covers the viewport:
 | `.intro` | Fixed full-screen overlay, `overflow:hidden`, petal field |
 | `.env` | Centered 9:16 stage, `perspective:1500px` (the flap folds in 3D) |
 | `.slide` | Wraps the face; `.intro.open .slide { transform: translateY(100%) }` — face slides **down** (2.8s) |
-| `.flap img` | `.intro.open .flap img { transform: rotateX(-180deg) }` — flap **folds up** on the screen's top edge (2.2s, 0.2s delay) |
+| `.flap img` | `.intro.open .flap img { transform: rotateX(180deg) }` — flap **folds forward** on the screen's top edge (2.2s, 0.2s delay). The angle is **positive** so the flap tips toward the viewer: it grows under `perspective` as it lifts, thins to an edge at 90°, then vanishes (`backface-visibility:hidden`). Negative would tip it away and shrink it instead. |
 | `.intro.leave` | Retires the overlay (1.6s) once the envelope has gone — the hero is already showing by then |
 | `.intro.open .bg` | Fades the petal field out (0.5s, 0.1s delay) so the hero shows through the opening gap |
 
