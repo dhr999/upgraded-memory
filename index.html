@@ -46,14 +46,16 @@ button{font:inherit;cursor:pointer}
 
 /* clean petal crop of the body webp, blown up as a soft-focus backdrop.
    The crop is fixed at 8x and positioned away from the body's border and text,
-   so it covers any viewport without seams. */
+   so it covers any viewport without seams. It covers the closed envelope only:
+   as the envelope opens it fades away, so the hero shows through the gap. */
 .bg{position:absolute;inset:-12px;overflow:hidden;background:#170406 url(assets/envelope-body.webp) no-repeat;
   background-size:800% auto;background-position:20% 45%;
   filter:blur(1.6px) brightness(.9) saturate(1.04)}
+.intro.open .bg{opacity:0;transition:opacity .5s ease .1s}
 
 /* the envelope face: body webp at reference scale, its mouth curving over the flap tip */
 .env-body{position:absolute;left:50%;top:calc(var(--z)*9.3svh - var(--bodyw)*.01595);
-  width:var(--bodyw);height:auto;transform:translateX(-50%);
+  width:var(--bodyw);height:auto;transform:translateX(-50%);filter:url(#ink);
   -webkit-mask-image:linear-gradient(to bottom,#000 0 62%,transparent 100%),
     linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%);
   -webkit-mask-composite:source-in;
@@ -64,7 +66,7 @@ button{font:inherit;cursor:pointer}
 /* the flap: its flat top edge sits on the screen top and pivots there */
 .flap{position:absolute;left:50%;top:calc(var(--flapw)*-.01722 - 1px);
   width:var(--flapw);transform:translateX(-50%);z-index:3;transform-style:preserve-3d}
-.flap img{display:block;width:100%;height:auto;transform-origin:50% 3.44%;
+.flap img{display:block;width:100%;height:auto;transform-origin:50% 3.44%;filter:url(#ink);
   -webkit-backface-visibility:hidden;backface-visibility:hidden;
   transition:transform 2.2s cubic-bezier(.5,.05,.3,1) .2s}
 .intro.open .flap img{transform:rotateX(-180deg)}
@@ -175,6 +177,13 @@ footer svg{width:30px;height:30px;margin-top:14px}
     <feComposite in="sp2" in2="m" operator="arithmetic" k1="0" k2=".38" k3="1" k4="0"/>
   </filter>
   <filter id="fsh" x="-10%" y="-10%" width="120%" height="150%"><feGaussianBlur stdDeviation="1.3"/></filter>
+  <!-- The envelope webp alpha is soft around the ink (the white strokes sit on a
+       semi-transparent bed). Over the dark petals that is invisible; over the page it
+       darkens into a blotchy halo. Push the alpha up so everything above ~1/6 is solid —
+       the inks become opaque, only the genuine silhouette antialiasing keeps its ramp. -->
+  <filter id="ink" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feComponentTransfer><feFuncA type="linear" slope="6" intercept="0"/></feComponentTransfer>
+  </filter>
   <symbol id="lemon" viewBox="0 0 40 40">
     <g transform="rotate(-28 20 22)"><ellipse cx="20" cy="22" rx="14" ry="10" fill="#f6dd7a"/><path d="M6 22q-3-1-4-3 3 0 4 3zM34 22q3-1 4-3-3 0-4 3z" fill="#f6dd7a"/><ellipse cx="15" cy="18" rx="5" ry="2.4" fill="#fff6c9" opacity=".75"/></g>
     <path d="M22 9q8-6 14-2-6 6-14 2z" fill="#9cc59a"/>
@@ -433,12 +442,12 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
     intro.classList.add('leave');
     document.body.classList.remove('locked'); document.body.classList.add('opened');
     window.scrollTo(0, 0);
-    setTimeout(startPage, 1000);
     setTimeout(() => { intro.style.display = 'none'; }, 2000);
   }
   function open(){
     if (opened) return; opened = true;
     hint.classList.add('gone'); env.removeAttribute('tabindex'); env.style.cursor = 'default';
+    startPage();                           // hero text staggers in behind the opening gap
     if (matchMedia('(prefers-reduced-motion: reduce)').matches){ reveal(); return; }
     document.body.classList.add('opened');  // hero sits behind the envelope while it opens
     intro.classList.add('open');   // face slides down, the flap pivots open at the top

@@ -5,6 +5,13 @@
 
 ---
 
+## Ground Rules
+
+- **Never commit, stage, push, amend or otherwise write to git history unless the user explicitly asks for it in that message.** Make the edits, leave them in the working tree, and report what changed.
+- Do not rewrite or re-encode the envelope art; it is used at full resolution and cropped/positioned with CSS only.
+
+---
+
 ## Quick Start
 
 ```bash
@@ -102,37 +109,62 @@ Both are used **as-is at full resolution**. All cropping and positioning is done
 The intro is a portrait stage that covers the viewport:
 - `--u: max(100vw, 56.25svh)` — width of a 9:16 stage; its height is `--u * 16/9`, so it always fills the screen height and crops horizontally when needed.
 - `--z: 2.31` — **zoom factor**. The whole envelope is scaled up so the flap's flat top edge lands exactly on the top of the screen and the envelope face still reaches the bottom. This is the single knob for the crop level; `2.31` is the value that satisfies both constraints (the layout is height-proportional, so it holds at every aspect ratio).
-- `.bg` — full-viewport soft-focus petal field, made by cropping the body webp at 8× (`background-size: 800%`, positioned away from the text and the rounded border). Covers any aspect ratio with no dark gutters.
-- `.env-body` — the envelope face at `--bodyw: min(152vw, 1.25 * --u) * --z`, top at `--z * 9.3svh - --bodyw * .01595`, so its image bottom sits at `100svh`. Masked with a bottom fade and a side fade so it blends into the petal field.
-- `.flap` — the V at `--flapw: min(104vw, .855 * --u) * --z`, top at `--flapw * -.01722 - 1px`, which puts its flat top edge (3.44% down the image) 1px above the screen top so it is clipped, never faded. `transform-origin: 50% 3.44%` is that same line, so the flap pivots on the top edge of the screen.
+- `.bg` — full-viewport soft-focus petal field, made by cropping the body webp at 8× (`background-size: 800%`, positioned away from the text and the rounded border). Covers any aspect ratio with no dark gutters. It backs the **closed** envelope only: `.intro.open .bg` fades it out (0.5s, 0.1s delay) so the hero shows through the opening gap — the invitation opens straight onto the Amalfi hero, no petal interlude.
+- `.env-body` — the envelope face at `--bodyw: min(152vw, 1.25 * --u) * --z`, top at `--z * 9.3svh - --bodyw * .01595`, so its image bottom sits at `100svh`. Masked with a bottom fade and a side fade so it blends into the petal field, and carries `filter:url(#ink)` (see *Keeping the ink clean*).
+- `.flap` — the V at `--flapw: min(104vw, .855 * --u) * --z`, top at `--flapw * -.01722 - 1px`, which puts its flat top edge (3.44% down the image) 1px above the screen top so it is clipped, never faded. `transform-origin: 50% 3.44%` is that same line, so the flap **folds on the top edge of the screen**.
 - `.hint` — "Tap to open", **transparent** background, pulse animation.
 
 ### Animation
 | Selector | Purpose |
 |----------|---------|
 | `.intro` | Fixed full-screen overlay, `overflow:hidden`, petal field |
-| `.env` | Centered 9:16 stage, `perspective:1500px` |
+| `.env` | Centered 9:16 stage, `perspective:1500px` (the flap folds in 3D) |
 | `.slide` | Wraps the face; `.intro.open .slide { transform: translateY(100%) }` — face slides **down** (2.8s) |
-| `.flap img` | `.intro.open .flap img { transform: rotateX(-180deg) }` — pivots **up** on the screen's top edge (2.2s, 0.2s delay) |
-| `.intro.leave` | Fades the whole overlay out (1.6s) as the hero appears |
+| `.flap img` | `.intro.open .flap img { transform: rotateX(-180deg) }` — flap **folds up** on the screen's top edge (2.2s, 0.2s delay) |
+| `.intro.leave` | Retires the overlay (1.6s) once the envelope has gone — the hero is already showing by then |
+| `.intro.open .bg` | Fades the petal field out (0.5s, 0.1s delay) so the hero shows through the opening gap |
 
-Transitions use custom cubic-beziers for a physical "heavy paper" feel:
+Easing uses custom cubic-beziers for a physical "heavy paper" feel:
 - Face: `cubic-bezier(.5,.02,.2,1)` — slow start, long glide
-- Flap: `cubic-bezier(.5,.05,.3,1) .2s` — delayed, snappy pivot
+- Flap: `cubic-bezier(.5,.05,.3,1)`, 0.2s delay — delayed, snappy fold
+
+### Keeping the ink clean (do not remove `#ink`)
+
+The white Bengali blessing and the Ganesha monogram are *not* opaque in the WebP
+assets: the ink sits on a semi-transparent bed. Measured inside the text box of
+`envelope-body.webp`, 13% of the pixels are α 1–254 (mean α 183, down to α 12).
+Over the dark petals that bed is invisible; the moment the Amalfi page shows
+behind the envelope it composites as a blotchy dark halo around every letter.
+
+`<filter id="ink">` in the shared `<svg>` defs pushes the alpha up
+(`feFuncA type="linear" slope="6"` → everything above α≈0.17 becomes solid), and
+`.env-body` / `.flap img` apply it. The inks become opaque, the genuine
+silhouette antialiasing (α≈0) keeps its ramp, and the ink is unchanged
+(measured: 19,673 vs 19,671 "core white" pixels, filter on vs off, DPR 3).
+
+Rules of thumb:
+- Anything that makes the backdrop brighter behind the envelope needs this filter.
+- An earlier "cure" was moving the layers from a CSS transition to a
+  `requestAnimationFrame` loop that snapped `translateY` to device pixels. That
+  was a red herring: resampling only softens edges, it never adds the dark
+  speckle. Keep the plain CSS transitions (and the `rotateX` fold).
+- If the assets are ever replaced with **true vector ink** (paths from the design
+  source, curves + counters), the filter becomes redundant.
 
 ### JS Sequence (`intro` IIFE)
 ```js
 function open(){
   hint.classList.add('gone');           // fade out "Tap to open"
+  startPage();                          // hero text staggers in behind the opening gap
+  if (reducedMotion) { reveal(); return; }
   body.classList.add('opened');         // hero sits behind while the envelope opens
-  intro.classList.add('open');          // face slides + flap pivots
-  setTimeout(reveal, 2000);             // then crossfade to the hero
+  intro.classList.add('open');          // face drops, flap folds, .bg fades away
+  setTimeout(reveal, 2000);             // then retire the overlay
 }
 function reveal(){
   intro.classList.add('leave');         // 1.6s fade
   body.classList.remove('locked');      // re-enable scroll
   body.classList.add('opened');         // reveal .invite
-  setTimeout(startPage, 1000);          // kick off scroll-reveal
   setTimeout(() => intro.style.display='none', 2000);
 }
 ```
@@ -280,7 +312,7 @@ upgraded-memory/
 | Change venue | Edit `CONFIG.venue` / `CONFIG.address` / `CONFIG.place` |
 | Enable WhatsApp RSVP | Set `CONFIG.whatsapp = "447700900123"` (country code, no +) |
 | Swap envelope art | Replace `assets/envelope-*.webp` (keep 2:1, alpha) |
-| Adjust animation speed | Tweak transition durations in `.slide` / `.flap img` / `.intro.leave` |
+| Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, and the `.intro.leave` fade |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
 ---
