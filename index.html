@@ -53,9 +53,13 @@ button{font:inherit;cursor:pointer}
   filter:blur(1.6px) brightness(.9) saturate(1.04)}
 .intro.open .bg{opacity:0;transition:opacity .5s ease .1s}
 
-/* the envelope face: body webp at reference scale, its mouth curving over the flap tip */
+/* the envelope face: body webp at reference scale, its mouth curving over the flap tip.
+   Solid paper by default; the feather that blends its bottom and sides into the petal
+   field only applies while the envelope is shut (body:not(.opened)). Once the page is
+   behind it that feather would read as a see-through card. */
 .env-body{position:absolute;left:50%;top:calc(var(--z)*9.3svh - var(--bodyw)*.01595);
-  width:var(--bodyw);height:auto;transform:translateX(-50%);filter:url(#ink);
+  width:var(--bodyw);height:auto;transform:translateX(-50%);filter:url(#ink)}
+body:not(.opened) .env-body{
   -webkit-mask-image:linear-gradient(to bottom,#000 0 62%,transparent 100%),
     linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%);
   -webkit-mask-composite:source-in;

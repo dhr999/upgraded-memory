@@ -110,7 +110,7 @@ The intro is a portrait stage that covers the viewport:
 - `--u: max(100vw, 56.25svh)` — width of a 9:16 stage; its height is `--u * 16/9`, so it always fills the screen height and crops horizontally when needed.
 - `--z: 2.31` — **zoom factor**. The whole envelope is scaled up so the flap's flat top edge lands exactly on the top of the screen and the envelope face still reaches the bottom. This is the single knob for the crop level; `2.31` is the value that satisfies both constraints (the layout is height-proportional, so it holds at every aspect ratio).
 - `.bg` — full-viewport soft-focus petal field, made by cropping the body webp at 8× (`background-size: 800%`, positioned away from the text and the rounded border). Covers any aspect ratio with no dark gutters. It backs the **closed** envelope only: `.intro.open .bg` fades it out (0.5s, 0.1s delay) so the hero shows through the opening gap — the invitation opens straight onto the Amalfi hero, no petal interlude.
-- `.env-body` — the envelope face at `--bodyw: min(152vw, 1.25 * --u) * --z`, top at `--z * 9.3svh - --bodyw * .01595`, so its image bottom sits at `100svh`. Masked with a bottom fade and a side fade so it blends into the petal field, and carries `filter:url(#ink)` (see *Keeping the ink clean*).
+- `.env-body` — the envelope face at `--bodyw: min(152vw, 1.25 * --u) * --z`, top at `--z * 9.3svh - --bodyw * .01595`, so its image bottom sits at `100svh`. Carries `filter:url(#ink)` (see *Keeping the ink clean*). Its bottom/side **feather is scoped to `body:not(.opened)`** — see *The paper is solid once it opens*.
 - `.flap` — the V at `--flapw: min(104vw, .855 * --u) * --z`, top at `--flapw * -.01722 - 1px`, which puts its flat top edge (3.44% down the image) 1px above the screen top so it is clipped, never faded. `transform-origin: 50% 3.44%` is that same line, so the flap **folds on the top edge of the screen**.
 - `.hint` — "Tap to open", **transparent** background, pulse animation.
 
@@ -150,6 +150,59 @@ Rules of thumb:
   speckle. Keep the plain CSS transitions (and the `rotateX` fold).
 - If the assets are ever replaced with **true vector ink** (paths from the design
   source, curves + counters), the filter becomes redundant.
+
+### The paper is solid once it opens (do not mask `.env-body` unconditionally)
+
+The face used to carry a permanent `mask-image` that faded its bottom (from 62%
+down) and its sides into the petal field. That is invisible while the envelope
+sits on the dark petals — the backdrop is a blurred crop of the *same* image, so
+measured difference is only ~2.5/255 luma — but the moment `.bg` fades out the
+feather is laid over the bright hero and the bottom third of the card reads as
+**see-through**: the sea, boats and village show through the paper.
+
+So the feather is scoped to the shut state:
+
+```css
+.env-body{ /* solid paper, filter:url(#ink), geometry */ }
+body:not(.opened) .env-body{ /* the bottom + side mask */ }
+```
+
+`open()` adds `body.opened` one line before `intro.open` (and the reduced-motion
+path adds it in `reveal()`), so the mask is gone on the tap, not 2s later. The
+closed state is pixel-identical; the only change is a ~2.5 luma step in the
+bottom band for one frame while the petals are still behind it.
+
+Verify "solid" by rendering each open frame twice — once normally, once with the
+page painted flat magenta and its children hidden — then diffing. Restrict the
+diff to the **interior** of the paper: the browser antialiases the card's rounded
+rim, so the outermost pixels legitimately blend with whatever is behind them and
+will always differ against a contrasting backdrop. Erode the artwork-alpha mask
+by ~4 device px before counting.
+
+Measured that way: 0 differing interior pixels at 390×844 DPR 2 and 3
+(t = 0/150/300/600/1000 ms) and at 1440×900 (t = 600 ms, 578k paper pixels,
+max channel diff 0). At 844×390 the raw (uneroded) mask flagged 14 pixels, all
+on the two rounded corners — i.e. rim only, no paper interior.
+
+### Asset contract (swapping the artwork)
+
+The intro is pure CSS keyed to a handful of percentages, so new artwork is a
+straight file swap — `assets/envelope-body.webp` and `assets/envelope-flap.webp`,
+both **1568×784 (2:1) with alpha**. Nothing in JS reads a pixel. But these
+numbers are measured *off the current art* and must be re-derived if the
+composition moves:
+
+| Knob | Where | Tied to |
+|------|-------|---------|
+| `--z: 2.31` | `.intro` | crop zoom: flap's flat edge → screen top, face bottom → `100svh` |
+| `transform-origin: 50% 3.44%`, `top: … * -.01722 - 1px` | `.flap`, `.flap img` | how far down the flap file its straight top edge sits |
+| `top: … - var(--bodyw) * .01595` | `.env-body` | the face's bottom edge / rounded border inset |
+| `background-size: 800% auto; background-position: 20% 45%` | `.bg` | a petal-only window of the body file, clear of ink and border |
+| `#ink` filter | `.env-body`, `.flap img` | needed only if the new ink is soft-alpha; opaque ink → drop it |
+
+If the new art keeps the same composition (flap = the V with its flat edge in the
+same place, body = the face with the mouth curve and blessing in the same place),
+usually only the `.bg` crop needs a look.
 
 ### JS Sequence (`intro` IIFE)
 ```js
@@ -311,7 +364,7 @@ upgraded-memory/
 | Change date | Edit `CONFIG.date` (ISO) + `TXT.dateShort` / `TXT.weekday` |
 | Change venue | Edit `CONFIG.venue` / `CONFIG.address` / `CONFIG.place` |
 | Enable WhatsApp RSVP | Set `CONFIG.whatsapp = "447700900123"` (country code, no +) |
-| Swap envelope art | Replace `assets/envelope-*.webp` (keep 2:1, alpha) |
+| Swap envelope art | Replace `assets/envelope-*.webp` (keep 2:1, alpha), then re-check the knobs in *Asset contract* |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, and the `.intro.leave` fade |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
