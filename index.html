@@ -153,7 +153,17 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .hero-art{position:absolute;inset:0}
 .hero-art img{position:absolute;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .hero-art .scene{inset:0;width:100%;height:100%;object-fit:cover}
-.hero-art .bunting{left:50%;top:8.1%;width:82%;transform:translateX(-50%)}
+/* foreground copy of the plate, masked to the top arch wall (same 2:3 frame;
+   mask-size:cover mirrors the scene's object-fit:cover) so the bunting ends
+   tuck behind the wall instead of drawing over it. Mask pixels duplicate the
+   scene, so its edge is invisible where it reaches into the sky. */
+.hero-art .scene-front{
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1024'%20height%3D'1536'%20viewBox%3D'0%200%201024%201536'%3E%3Cpath%20fill%3D'%23fff'%20d%3D'M0%200H360V90L352%2093L344%2097L336%20104L328%20112L320%20121L312%20125L304%20123L296%20120L288%20114L280%20112L272%20111L264%20112L256%20111L248%20114L240%20119L232%20123L224%20128L216%20138L208%20147L200%20159L192%20160L184%20156L176%20153L168%20151L160%20152L152%20153L144%20157L136%20162L128%20166L120%20177L112%20187L104%20204L96%20204L88%20203L80%20206L72%20210L64%20213L56%20225L48%20264L40%20345L32%20381L24%20401L16%20392L8%20361L0%20372ZM672%200H1024V430L1016%20366L1008%20418L1000%20418L992%20368L984%20333L976%20329L968%20225L960%20217L952%20211L944%20207L936%20205L928%20204L920%20204L912%20189L904%20177L896%20168L888%20162L880%20157L872%20155L864%20152L856%20151L848%20152L840%20154L832%20158L824%20159L816%20152L808%20140L800%20131L792%20124L784%20120L776%20116L768%20113L760%20111L752%20112L744%20112L736%20115L728%20117L720%20122L712%20126L704%20124L696%20115L688%20106L680%2099L672%2096Z'%2F%3E%3C%2Fsvg%3E");
+  -webkit-mask-size:cover;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat;
+  mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1024'%20height%3D'1536'%20viewBox%3D'0%200%201024%201536'%3E%3Cpath%20fill%3D'%23fff'%20d%3D'M0%200H360V90L352%2093L344%2097L336%20104L328%20112L320%20121L312%20125L304%20123L296%20120L288%20114L280%20112L272%20111L264%20112L256%20111L248%20114L240%20119L232%20123L224%20128L216%20138L208%20147L200%20159L192%20160L184%20156L176%20153L168%20151L160%20152L152%20153L144%20157L136%20162L128%20166L120%20177L112%20187L104%20204L96%20204L88%20203L80%20206L72%20210L64%20213L56%20225L48%20264L40%20345L32%20381L24%20401L16%20392L8%20361L0%20372ZM672%200H1024V430L1016%20366L1008%20418L1000%20418L992%20368L984%20333L976%20329L968%20225L960%20217L952%20211L944%20207L936%20205L928%20204L920%20204L912%20189L904%20177L896%20168L888%20162L880%20157L872%20155L864%20152L856%20151L848%20152L840%20154L832%20158L824%20159L816%20152L808%20140L800%20131L792%20124L784%20120L776%20116L768%20113L760%20111L752%20112L744%20112L736%20115L728%20117L720%20122L712%20126L704%20124L696%20115L688%20106L680%2099L672%2096Z'%2F%3E%3C%2Fsvg%3E");
+  mask-size:cover;mask-position:center;mask-repeat:no-repeat}
+.hero-art .bunting{left:9%;top:6.4%;width:82%;transform-origin:50% 5%;will-change:transform}
+.hero-art .balloon{transform-origin:50% 10%;will-change:transform}
 .hero-art .balloon-pink{left:2.8%;top:23.6%;width:14.4%}
 .hero-art .balloon-green{left:18.6%;top:31.4%;width:6.4%}
 .hero-art .balloon-blue{left:85.4%;top:25.3%;width:9.7%}
@@ -275,9 +285,10 @@ footer svg{width:30px;height:30px;margin-top:14px}
       <div class="hero-art" aria-hidden="true">
         <img class="scene" src="assets/hero/scene.webp" alt="" draggable="false">
         <img class="bunting" src="assets/hero/bunting.webp" alt="" draggable="false">
-        <img class="balloon-pink" src="assets/hero/balloon-pink.webp" alt="" draggable="false">
-        <img class="balloon-green" src="assets/hero/balloon-green.webp" alt="" draggable="false">
-        <img class="balloon-blue" src="assets/hero/balloon-blue.webp" alt="" draggable="false">
+        <img class="scene scene-front" src="assets/hero/scene.webp" alt="" draggable="false">
+        <img class="balloon balloon-pink" src="assets/hero/balloon-pink.webp" alt="" draggable="false">
+        <img class="balloon balloon-green" src="assets/hero/balloon-green.webp" alt="" draggable="false">
+        <img class="balloon balloon-blue" src="assets/hero/balloon-blue.webp" alt="" draggable="false">
       </div>
 
       <div class="hero-content">
@@ -356,6 +367,7 @@ footer svg{width:30px;height:30px;margin-top:14px}
   </footer>
 </main>
 
+<script src="assets/vendor/gsap.min.js"></script>
 <script>
 /* ═══════ EDIT YOUR DETAILS HERE ═══════ */
 const CONFIG = {
@@ -418,6 +430,29 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
   intro.addEventListener('click', open);
   hint.addEventListener('click', open);
   env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+})();
+
+/* ═══════ hero sway (GSAP: bunting + balloons) ═══════ */
+(function heroSway(){
+  if (!window.gsap) return;
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    // each piece gets its own slow pendulum sway + a slightly out-of-step
+    // float; balloons pivot near the crown (basket swings below), the bunting
+    // near its top string line. Periods and delays are all different so the
+    // composition never falls into a shared rhythm.
+    const sway = [['.bunting', 1.1, 5.2, .95, .7, 4.3, .55],
+                  ['.balloon-pink', 3.2, 3.4, 0, 1.6, 2.3, .3],
+                  ['.balloon-green', 3.8, 2.8, .6, 2.0, 2.0, .1],
+                  ['.balloon-blue', 3.0, 3.8, .2, 1.8, 2.6, .8]];
+    sway.forEach(([sel, angle, dur, delay, bob, bobDur, bobDelay]) => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      gsap.fromTo(el, {rotation:-angle},
+        {rotation:angle, duration:dur, ease:'sine.inOut', repeat:-1, yoyo:true, delay});
+      gsap.fromTo(el, {yPercent:-bob},
+        {yPercent:bob, duration:bobDur, ease:'sine.inOut', repeat:-1, yoyo:true, delay:bobDelay});
+    });
+  });
 })();
 
 /* ═══════ page behaviour ═══════ */

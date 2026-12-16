@@ -1,7 +1,7 @@
 # AGENTS.md — Engagement Invite Webpage
 
 > A single-file, zero-build, responsive wedding invitation with a two-part envelope intro animation.  
-> **Stack**: vanilla HTML/CSS/JS, Google Fonts, self-contained in `index.html` (~30 KB gzipped).
+> **Stack**: vanilla HTML/CSS/JS + GSAP 3 core (vendored locally), Google Fonts, self-contained in `index.html` (~30 KB gzipped).
 
 ---
 
@@ -20,7 +20,7 @@ npx serve .          # or: python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-No build step, no dependencies, no bundler. Just open `index.html` in a browser.
+No build step, no bundler. The only local library is vendored GSAP core at `assets/vendor/gsap.min.js`. Serve over HTTP for the envelope mask to apply (`file://` blocks the SVG mask-image via CORS).
 
 ---
 
@@ -46,10 +46,12 @@ index.html
 │       ├── <section class="dresscode"> — coastal chic note
 │       ├── <section class="rsvp"> — WhatsApp / email RSVP form
 │       └── <footer> — monogram + note
+├── <script src="assets/vendor/gsap.min.js"> — GSAP 3 core (v3.15.1, ~73 KB / ~28 KB gz)
 └── <script> — all JS inline at end of body
     ├── CONFIG / TXT objects (single source of truth for copy)
     ├── data-bind hydration (declarative text injection)
     ├── intro sequence (envelope open → hero reveal)
+    ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
     ├── IntersectionObserver scroll-reveal (.rv → .rv.in)
     ├── calendar .ics generator
     └── RSVP form → WhatsApp / mailto deep links
@@ -266,10 +268,12 @@ function reveal(){
 ## Invitation Page — Sections
 
 ### Hero (`header.hero`)
-The hero is a static illustrated **2:3 poster stage** (`assets/hero/scene.webp`,
+The hero is an illustrated **2:3 poster stage** (`assets/hero/scene.webp`,
 1024×1536 — pink Mughal arch, bunting, balloons, canal houses and bridge) with
-overlay pieces placed in CSS. All copy lives inside `.hero-stage` over a clear
-sky pocket; nothing in JS draws or measures the art.
+overlay pieces placed in CSS, with the bunting and three balloons gently
+swaying via GSAP at independent rhythms.
+All copy lives inside `.hero-stage` over a clear sky pocket; nothing in JS
+draws or measures the art.
 
 **Markup**
 ```html
@@ -279,9 +283,10 @@ sky pocket; nothing in JS draws or measures the art.
     <div class="hero-art" aria-hidden="true">
       <img class="scene" src="assets/hero/scene.webp" alt="" draggable="false">
       <img class="bunting" src="assets/hero/bunting.webp" alt="" draggable="false">
-      <img class="balloon-pink" src="assets/hero/balloon-pink.webp" alt="" draggable="false">
-      <img class="balloon-green" src="assets/hero/balloon-green.webp" alt="" draggable="false">
-      <img class="balloon-blue" src="assets/hero/balloon-blue.webp" alt="" draggable="false">
+      <img class="scene scene-front" src="assets/hero/scene.webp" alt="" draggable="false">
+      <img class="balloon balloon-pink" src="assets/hero/balloon-pink.webp" alt="" draggable="false">
+      <img class="balloon balloon-green" src="assets/hero/balloon-green.webp" alt="" draggable="false">
+      <img class="balloon balloon-blue" src="assets/hero/balloon-blue.webp" alt="" draggable="false">
     </div>
     <div class="hero-content">…eyebrow / names / engaged / divider / when / where…</div>
   </div>
@@ -296,6 +301,7 @@ sky pocket; nothing in JS draws or measures the art.
 - `.hero-backdrop` — blurred `cover` copy of `scene.webp` (`blur(46px) brightness(1.01) saturate(1.04) scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones.
 - `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
+- `.hero-art .scene-front` — a second copy of `scene.webp` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.webp` is replaced or its arch moves, regenerate the mask path from the new wall contour.
 - `.hero-content` — `left:50%; top:33.2%; transform:translateX(-50%); width:90%`, centered column.
 - `.cue` — absolute sibling of `.hero-stage` inside `.hero`; translucent cream pill (`rgba(255,247,240,.74)` + backdrop blur) with `nudge` animation.
 
@@ -303,7 +309,7 @@ sky pocket; nothing in JS draws or measures the art.
 
 | Selector | Knob | Value |
 |----------|------|-------|
-| `.bunting` | `left/top/width/transform` | `50% / 8.1% / 82% / translateX(-50%)` |
+| `.bunting` | `left/top/width` | `9% / 6.4% / 82%` |
 | `.balloon-pink` | `left/top/width` | `2.8% / 23.6% / 14.4%` |
 | `.balloon-green` | `left/top/width` | `18.6% / 31.4% / 6.4%` |
 | `.balloon-blue` | `left/top/width` | `85.4% / 25.3% / 9.7%` |
@@ -315,7 +321,37 @@ the scene behind them crops its side margins.
 The **supplied art differs** from that reference (target has navy banners,
 red/teal balloons and six parrots; the supplied pieces are the cream lotus
 bunting, pink/green/blue balloons and two parrots), so the target is a
-placement guide only.
+placement guide only. The bunting was raised from `8.1%` to `6.4%` so its ends
+tuck cleanly behind the arch wall and the panels clear the hero copy.
+
+**Hero sway (GSAP: bunting + balloons)**
+- GSAP 3.15.1 core is vendored at `assets/vendor/gsap.min.js` and loaded via
+  `<script src="assets/vendor/gsap.min.js"></script>` immediately before the
+  inline script. No CDN, no build step.
+- The three balloon `<img>`s carry a shared `.balloon` class; `.hero-art
+  .balloon{transform-origin:50% 10%}` pivots each near its crown so the basket
+  swings below. The bunting's `transform-origin: 50% 5%` pivots it at its top
+  string line. All overlay placement rules only set `left/top/width` — GSAP
+  owns every `transform` (the bunting is centered by `left: 9%` since it is
+  82% wide, not by `translateX(-50%)`).
+- Each piece runs two infinite `sine.inOut` yoyo tweens (rotation sway and a
+  `yPercent` float). Every amplitude, duration and delay is different, with
+  non-matching periods, so the bunting and balloons never fall into a shared
+  rhythm:
+
+  | Selector | rotation | duration | delay | yPercent | duration | delay |
+  |----------|----------|----------|-------|----------|----------|-------|
+  | `.bunting` | ±1.1° | 5.2s | .95s | ±0.7% | 4.3s | .55s |
+  | `.balloon-pink` | ±3.2° | 3.4s | 0s | ±1.6% | 2.3s | .3s |
+  | `.balloon-green` | ±3.8° | 2.8s | .6s | ±2.0% | 2.0s | .1s |
+  | `.balloon-blue` | ±3.0° | 3.8s | .2s | ±1.8% | 2.6s | .8s |
+
+- The tweens start on load (the hero is painted behind the intro) and are
+  wrapped in `if (!window.gsap) return;` plus
+  `gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', …)`: with
+  reduced motion no tweens are created and everything stays at its static CSS
+  position; if the preference changes, matchMedia reverts the inline transforms
+  automatically.
 
 **Hero palette & legibility**: eyebrow/when `#143f63`, names `--navy` with
 subtle cream text-shadow, `&` `#23608f`, divider `#c07c50`, engaged/where
@@ -423,8 +459,8 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 - **Fonts**: `preconnect` + `display=swap`; only two families.
 - **Images**: two self-contained SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.webp` (~192 KB) plus four placed overlays (`bunting.webp` plus 3 balloon WebPs, ~150 KB total); flower/petal WebPs (~25–55 KB each) are not requested until placed.
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
-- **No third-party JS** — no analytics, no tracking, no CDN JS.
-- **First paint**: Hero scene image + blurred CSS backdrop + text; no canvas or JS-generated art. Only `.rv` scroll-reveal and the intro sequence run on load.
+- **No CDN / no analytics**: GSAP 3 core is vendored locally at `assets/vendor/gsap.min.js` (~73 KB raw, ~28 KB gz); no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
+- **First paint**: Hero scene image + blurred CSS backdrop + text; no canvas or JS-generated art. On load only `.rv` scroll-reveal, the intro sequence, and eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent) run.
 
 ---
 
@@ -453,12 +489,14 @@ upgraded-memory/
 │   ├── envelope-body.svg   # face: petal field + vector mantra
 │   ├── envelope-body.webp  # original face bitmap, cropped for .bg
 │   ├── envelope-flap.svg   # flap: petal field + vector Ganesha
-│   └── hero/
-│       ├── scene.webp       # 1024×1536 illustrated 2:3 plate
-│       ├── bunting.webp     # overlay (positioned in CSS)
-│       ├── balloon-pink.webp / balloon-green.webp / balloon-blue.webp
-│       ├── flower-bud.webp / flower-single.webp / flower-spray.webp  # reserved for animation
-│       └── petal-1.webp / petal-2.webp / petal-3.webp                # reserved for animation
+│   ├── hero/
+│   │   ├── scene.webp       # 1024×1536 illustrated 2:3 plate
+│   │   ├── bunting.webp     # overlay (positioned in CSS)
+│   │   ├── balloon-pink.webp / balloon-green.webp / balloon-blue.webp
+│   │   ├── flower-bud.webp / flower-single.webp / flower-spray.webp  # reserved for animation
+│   │   └── petal-1.webp / petal-2.webp / petal-3.webp                # reserved for animation
+│   └── vendor/
+│       └── gsap.min.js      # GSAP 3.15.1 core (balloon sway)
 └── AGENTS.md           # this file
 ```
 
@@ -473,7 +511,8 @@ upgraded-memory/
 | Change venue | Edit `CONFIG.venue` / `CONFIG.address` / `CONFIG.place` |
 | Enable WhatsApp RSVP | Set `CONFIG.whatsapp = "447700900123"` (country code, no +) |
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
-| Swap hero art | Replace `assets/hero/*.webp`, then re-check the `.hero-art .*` percentages in *Hero* above |
+| Swap hero art | Replace `assets/hero/*.webp`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour |
+| Adjust hero sway | Edit the `sway` array in `index.html` (`[selector, angle°, duration, delay, bob %, bobDuration, bobDelay]`; first row is the bunting) |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, and the `.intro.leave` fade |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
@@ -487,6 +526,8 @@ upgraded-memory/
 4. **Envelope size** controlled by `--u`, `--flapw`, `--bodyw` and the `--z` zoom in the `.intro` rule — `--z` sets how far the envelope is scaled up (it must stay in sync with the face's bottom edge reaching `100svh`).
 5. **No build pipeline** — edits to `index.html` are live immediately. Commit the file directly.
 6. **Hero cutouts are keyed from JPEGs** — their edges have no authored alpha; keep transformations/animations that reveal them over dark/colored backgrounds in mind, and swap in true-alpha source files when available.
+7. **GSAP owns overlay transforms** — don't add a CSS `transform` to `.balloon*` or `.bunting` placement rules (use `left/top/width`); the bunting is centered by `left: 9%` with `width: 82%`. Pivot the sway via `transform-origin` in CSS. If you animate another element that has its own CSS transform, either move the offset into layout (preferred) or let GSAP account for it via `xPercent`/`yPercent` — never mix GSAP tweens with a CSS transform on the same element.
+8. **Bunting ends hide behind `.scene-front`** — the foreground scene copy and its mask are the layering mechanism; keep it *after* `.bunting` and *before* the balloons in DOM order. Don't remove the `scene` class from `.scene-front` (it supplies positioning and `object-fit:cover`), and keep the mask's 1024×1536 frame matched to `scene.webp` so `mask-size:cover` tracks the scene crop.
 
 ---
 
@@ -496,7 +537,8 @@ upgraded-memory/
 - Procedural textures: custom SVG `feTurbulence` filters
 - Envelope artwork: derived from user-provided reference images
 - Hero scene artwork: user-provided illustrated plate and overlay pieces (bunting, balloons, flowers/petals)
-- Code: vanilla, no external libraries
+- Animation library: [GSAP 3](https://gsap.com) core, vendored locally (standard license)
+- Code: vanilla JS, no framework
 
 ---
 
