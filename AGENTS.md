@@ -41,7 +41,7 @@ index.html
 │   │   │   └── <div class="flap">  → <img>                    assets/envelope-flap.svg
 │   │   └── <p class="hint">Tap to open</p>
 │   └── <main class="invite"> — the invitation page
-│       ├── <header class="hero"> — names, date, venue, animated coast/sea
+│       ├── <header class="hero"> — illustrated 2:3 scene stage + overlay pieces, names/date/venue
 │       ├── <section class="details"> — date / time / venue cards
 │       ├── <section class="dresscode"> — coastal chic note
 │       ├── <section class="rsvp"> — WhatsApp / email RSVP form
@@ -109,8 +109,8 @@ The SVGs are self-contained (the WebP is a data URL), so they work as ordinary `
 The intro is a portrait stage that covers the viewport:
 - `--u: max(100vw, 56.25svh)` — width of a 9:16 stage; its height is `--u * 16/9`, so it always fills the screen height and crops horizontally when needed.
 - `--z: 2.31` — **zoom factor**. The whole envelope is scaled up so the flap's flat top edge lands exactly on the top of the screen and the envelope face still reaches the bottom. This is the single knob for the crop level; `2.31` is the value that satisfies both constraints (the layout is height-proportional, so it holds at every aspect ratio).
-- `.bg` — full-viewport soft-focus petal field, made by cropping the body webp at 8× (`background-size: 800%`, positioned away from the text and the rounded border). Covers any aspect ratio with no dark gutters. It backs the **closed** envelope only: `.intro.open .bg` fades it out (0.5s, 0.1s delay) so the hero shows through the opening gap — the invitation opens straight onto the Amalfi hero, no petal interlude.
-- `.env-body` — the envelope face at `--bodyw: min(152vw, 1.25 * --u) * --z`, top at `--z * 9.3svh - --bodyw * .01595`, so its image bottom sits at `100svh`. Its bottom/side **feather is scoped to `body:not(.opened)`** — see *The paper is solid once it opens*.
+- `.bg` — full-viewport soft-focus petal field, made by cropping the body webp at 8× (`background-size: 800%`, positioned away from the text and the rounded border). Covers any aspect ratio with no dark gutters. It backs the **closed** envelope only: `.intro.open .bg` fades it out (0.5s, 0.1s delay) so the hero shows through the opening gap — the invitation opens straight onto the illustrated hero scene, no petal interlude.
+- `.env-body` — the envelope face at `--bodyw: min(152vw, 1.25 * --u) * --z`, top at `--z * 9.3svh - --bodyw * .01595`, so its image bottom sits at `100svh`. Its **mouth trim** (own alpha shifted down 8 art units) is always on, and the solid copy is `opacity:0` while shut (revealed on `body.opened`); the bottom/side **feather is a second stacked copy (`.feather`) that fades out on open** — see *The mouth rim is trimmed, the feather is not*.
 - `.flap` — the V at `--flapw: min(104vw, .855 * --u) * --z`, top at `--flapw * -.01722 - 1px`, which puts its flat top edge (3.44% down the image) 1px above the screen top so it is clipped, never faded. `transform-origin: 50% 3.44%` is that same line, so the flap **folds on the top edge of the screen**.
 - `.hint` — "Tap to open", **transparent** background, pulse animation.
 
@@ -144,26 +144,62 @@ Do not re-flatten the paths into the petal bitmap (or bake them back into a
 WebP): that reintroduces the soft-alpha bed the vectors were added to remove.
 The plain CSS transitions and the `rotateX` fold are unchanged.
 
-### The paper is solid once it opens (do not mask `.env-body` unconditionally)
+### The mouth rim is trimmed, the feather is not (do not feather the paper unconditionally)
 
-The face used to carry a permanent `mask-image` that faded its bottom (from 62%
-down) and its sides into the petal field. That is invisible while the envelope
-sits on the dark petals — the backdrop is a blurred crop of the *same* image, so
-measured difference is only ~2.5/255 luma — but the moment `.bg` fades out the
-feather is laid over the bright hero and the bottom third of the card reads as
-**see-through**: the sea, boats and village show through the paper.
+The face carries two masks with different jobs:
 
-So the feather is scoped to the shut state:
+1. **The mouth trim** — the card's own alpha shifted down 8 art units
+   (`mask-position:0 calc(var(--bodyw)*.00451)`), on `.env-body` permanently.
+   The mask source is `envelope-body.svg` itself: its embedded petal alpha is
+   clean (252–254 across the mantra), whereas the standalone
+   `envelope-body.webp` alpha carries the old raster mantra bed (11% of
+   mantra-box pixels <250) and would mottle the vector ink. Do not point this
+   mask at the WebP.
+   The raster card edge has a bright rim baked into it. The flap's V is steeper
+   than the face's mouth, so the gap between them widens toward the screen
+   edges and the rim draws a second, brighter arc inside the V. The shift drops
+   the visible edge onto the dark petals just inside the rim, so the gap reads
+   as the envelope's shadow instead of a second envelope. 8 units ≈ 6.2 CSS px
+   at 390×844, and stays 8 art units at every viewport. It stays on through the
+   open (removing it would pop the rim back at the tap); it only cuts the mouth
+   edge and leaves the card interior at full alpha, so it does not make the
+   paper clear.
+
+2. **The bottom/side feather** — gradient layers fading from 62% down and 18%
+   in from the sides, on a second stacked copy of the face (`.env-body.feather`,
+   same trim mask plus the gradients). Over the dark petal `.bg` the feather is
+   invisible (same blurred image, ~2.5/255 luma), but once `.bg` fades out a
+   feather on the sliding face would lie over the bright hero and the bottom
+   third of the card would read as **see-through**: the hero scene shows through
+   the paper. So on open the feather copy simply fades to
+   `opacity:0` (.5s, 0.1s delay — synced with the `.bg` fade).
+
+   **The solid base copy is hidden while shut** (`opacity:0`), because it sits
+   directly under the feathered copy and would cancel the feather: the SVG card
+   has a bright bottom rim/edge baked in (art y≈856–864, then transparent
+   padding to 887), and with the base visible that rim drew a hard horizontal
+   line over `.bg` just above the viewport bottom on load. With the base hidden,
+   the shut face is only the feathered copy and its bottom blends into the petal
+   field. At the tap `body.opened` snaps the base to `opacity:1` while the
+   feather fades out, so the paper stays solid over the hero through the slide:
 
 ```css
-.env-body{ /* solid paper, geometry */ }
-body:not(.opened) .env-body{ /* the bottom + side mask */ }
+.env-body{ /* solid base: trim only, opacity 0 shut -> 1 on body.opened */ }
+.env-body.feather{ /* top copy: trim + feather, opacity 1 shut -> 0 on body.opened */ }
+body.opened .env-body{opacity:1}
+body.opened .env-body.feather{opacity:0}
 ```
 
-`open()` adds `body.opened` one line before `intro.open` (and the reduced-motion
-path adds it in `reveal()`), so the mask is gone on the tap, not 2s later. The
-closed state is pixel-identical; the only change is a ~2.5 luma step in the
-bottom band for one frame while the petals are still behind it.
+Why a duplicate copy: anything that changes a mask (list swap, or even a
+`mask-size` transition) on the sliding layer forces a re-raster of that
+~4000px-wide layer in the same frame the slide starts — the face stalls, then
+jumps (the reported snap-then-move). Opacity and transform transitions are
+compositor-only, so the whole open (`will-change` on `.slide`, `.flap img`,
+`.bg`, `.env-body`, `.feather`) animates already-rasterised layers. The base
+snap is instant (no transition) so it covers the fading feather pixel-for-pixel
+from the first frame. For the same reason `.invite` is painted from load
+(`opacity:0` + `inert`, removed in `open()`) instead of flipping `visibility`
+at the tap.
 
 Verify "solid" by rendering each open frame twice — once normally, once with the
 page painted flat magenta and its children hidden — then diffing. Restrict the
@@ -175,7 +211,9 @@ by ~4 device px before counting.
 Measured that way: 0 differing interior pixels at 390×844 DPR 2 and 3
 (t = 0/150/300/600/1000 ms) and at 1440×900 (t = 600 ms, 578k paper pixels,
 max channel diff 0). At 844×390 the raw (uneroded) mask flagged 14 pixels, all
-on the two rounded corners — i.e. rim only, no paper interior.
+on the two rounded corners — i.e. rim only, no paper interior. The mouth trim
+does not enter this test: it only cuts the mouth edge (which the eroded mask
+excludes) and leaves the card interior at full alpha.
 
 ### Asset contract (swapping the artwork)
 
@@ -190,6 +228,7 @@ the current art* and must be re-derived if the composition moves:
 | `--z: 2.31` | `.intro` | crop zoom: flap's flat edge → screen top, face bottom → `100svh` |
 | `transform-origin: 50% 3.44%`, `top: … * -.01722 - 1px` | `.flap`, `.flap img` | how far down the flap file its straight top edge sits |
 | `top: … - var(--bodyw) * .01595` | `.env-body` | the face's bottom edge / rounded border inset |
+| `mask-position: 0 … * .00451` | `.env-body` | 8 art units down: trim the bright mouth rim so it cannot draw a second arc under the flap V |
 | `background-size: 800% auto; background-position: 20% 45%` | `.bg` | a petal-only window of `envelope-body.webp`, clear of ink and border |
 | `viewBox="0 0 1774 887"`, petal `<image>` at `1774×887` | both SVGs | 2:1 frame; the vector ink is placed in 1774×887 units |
 
@@ -227,12 +266,75 @@ function reveal(){
 ## Invitation Page — Sections
 
 ### Hero (`header.hero`)
-- Full-screen (`min-height: 100svh`), layered sunset gradient sky→sea→sand
-- Animated elements (CSS only):
-  - `.sun` — radial gradient glow
-  - `.cloud` — `drift2` infinite linear animation
-  - `.gull` — simple SVG path, positioned absolutely
-  - `.coast` / waves — inline SVG generated at load (`buildCoast()`), three drifting wave layers
+The hero is a static illustrated **2:3 poster stage** (`assets/hero/scene.webp`,
+1024×1536 — pink Mughal arch, bunting, balloons, canal houses and bridge) with
+overlay pieces placed in CSS. All copy lives inside `.hero-stage` over a clear
+sky pocket; nothing in JS draws or measures the art.
+
+**Markup**
+```html
+<header class="hero" id="top">
+  <div class="hero-backdrop" aria-hidden="true"></div>
+  <div class="hero-stage">
+    <div class="hero-art" aria-hidden="true">
+      <img class="scene" src="assets/hero/scene.webp" alt="" draggable="false">
+      <img class="bunting" src="assets/hero/bunting.webp" alt="" draggable="false">
+      <img class="balloon-pink" src="assets/hero/balloon-pink.webp" alt="" draggable="false">
+      <img class="balloon-green" src="assets/hero/balloon-green.webp" alt="" draggable="false">
+      <img class="balloon-blue" src="assets/hero/balloon-blue.webp" alt="" draggable="false">
+    </div>
+    <div class="hero-content">…eyebrow / names / engaged / divider / when / where…</div>
+  </div>
+  <a class="cue" href="#details">Scroll…</a>
+</header>
+```
+
+**Layout & responsive**
+- `.hero` — `min-height:100svh`, flex-centered, `overflow:hidden`, `isolation:isolate`, pink fallback `#e7a5bb`. `--sw` / `--sh` define the stage size:
+  - narrower than 2:3 (phones): `--sw:100vw; --sh:100svh` — the stage is the full viewport and `.scene` `object-fit: cover` fills it edge to edge, cropping the art's side margins only (no letterbox bands, no mask fade).
+  - 2:3 and wider (`@media (min-aspect-ratio:2/3)`): `--sh:max(100svh,640px); --sw:calc(var(--sh)*2/3); min-height:var(--sh)`.
+- `.hero-backdrop` — blurred `cover` copy of `scene.webp` (`blur(46px) brightness(1.01) saturate(1.04) scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones.
+- `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
+- `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
+- `.hero-content` — `left:50%; top:33.2%; transform:translateX(-50%); width:90%`, centered column.
+- `.cue` — absolute sibling of `.hero-stage` inside `.hero`; translucent cream pill (`rgba(255,247,240,.74)` + backdrop blur) with `nudge` animation.
+
+**Overlay placement (locked in % of the 2:3 stage)**
+
+| Selector | Knob | Value |
+|----------|------|-------|
+| `.bunting` | `left/top/width/transform` | `50% / 8.1% / 82% / translateX(-50%)` |
+| `.balloon-pink` | `left/top/width` | `2.8% / 23.6% / 14.4%` |
+| `.balloon-green` | `left/top/width` | `18.6% / 31.4% / 6.4%` |
+| `.balloon-blue` | `left/top/width` | `85.4% / 25.3% / 9.7%` |
+
+These were matched against the target arrangement image's bounding boxes.
+On phones the stage is the full viewport (not 2:3), so these % values place
+overlays relative to the visible screen: overlays stay inside the frame while
+the scene behind them crops its side margins.
+The **supplied art differs** from that reference (target has navy banners,
+red/teal balloons and six parrots; the supplied pieces are the cream lotus
+bunting, pink/green/blue balloons and two parrots), so the target is a
+placement guide only.
+
+**Hero palette & legibility**: eyebrow/when `#143f63`, names `--navy` with
+subtle cream text-shadow, `&` `#23608f`, divider `#c07c50`, engaged/where
+`--ink`. `@container (max-width:520px)` tightens type on narrow stages
+(eyebrow `.6rem`/`.14em`, names min `2.8rem`, tighter divider margins,
+`.when` tracking `.16em`, `.where` margin-top 0) so the text clears the green
+balloon and bottom edge.
+
+**Asset provenance / keying**: the chat-supplied JPEGs had black backgrounds
+(no alpha). `assets/hero/*.webp` cutouts were recovered by luminance keying
+(lo 10, hi 32, unpremultiply capped at .35), keeping the largest connected
+component and trimming to bbox + 2px. Swap them for authored alpha WebPs if
+available — the placement CSS does not depend on pixel dimensions, only on
+aspect ratio.
+
+**Flower / petal assets (reserved)**: `assets/hero/flower-{bud,single,spray}.webp`
+and `petal-{1,2,3}.webp` are processed and trimmed but **not placed** in the
+hero yet — the scene plate already carries corner florals, and these are for
+the later component-animation step.
 
 ### Details (`.details`)
 Three side-by-side cards (date / time / venue) with `data-bind` hydration.
@@ -302,7 +404,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans`.
 3. **Colors** → edit `:root` custom properties.
 4. **Envelope artwork** → replace `assets/envelope-body.svg` / `assets/envelope-flap.svg` (keep the 2:1 `1774×887` viewBox and the flat flap edge at 3.44%). The `.bg` still crops `assets/envelope-body.webp`; re-check it if the petals move.
-5. **Hero coast/waves** → modify `buildCoast()` in script (procedural SVG paths).
+5. **Hero scene** → replace `assets/hero/scene.webp` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`.
 
 ---
 
@@ -319,10 +421,10 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 
 - **Single HTML file** (~30 KB gz) — no JS/CSS bundles, no framework.
 - **Fonts**: `preconnect` + `display=swap`; only two families.
-- **Images**: two self-contained SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs.
+- **Images**: two self-contained SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.webp` (~192 KB) plus four placed overlays (`bunting.webp` plus 3 balloon WebPs, ~150 KB total); flower/petal WebPs (~25–55 KB each) are not requested until placed.
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
 - **No third-party JS** — no analytics, no tracking, no CDN JS.
-- **First paint**: Hero gradient + text only; coast SVG built once on `DOMContentLoaded`.
+- **First paint**: Hero scene image + blurred CSS backdrop + text; no canvas or JS-generated art. Only `.rv` scroll-reveal and the intro sequence run on load.
 
 ---
 
@@ -350,7 +452,13 @@ upgraded-memory/
 ├── assets/
 │   ├── envelope-body.svg   # face: petal field + vector mantra
 │   ├── envelope-body.webp  # original face bitmap, cropped for .bg
-│   └── envelope-flap.svg   # flap: petal field + vector Ganesha
+│   ├── envelope-flap.svg   # flap: petal field + vector Ganesha
+│   └── hero/
+│       ├── scene.webp       # 1024×1536 illustrated 2:3 plate
+│       ├── bunting.webp     # overlay (positioned in CSS)
+│       ├── balloon-pink.webp / balloon-green.webp / balloon-blue.webp
+│       ├── flower-bud.webp / flower-single.webp / flower-spray.webp  # reserved for animation
+│       └── petal-1.webp / petal-2.webp / petal-3.webp                # reserved for animation
 └── AGENTS.md           # this file
 ```
 
@@ -365,6 +473,7 @@ upgraded-memory/
 | Change venue | Edit `CONFIG.venue` / `CONFIG.address` / `CONFIG.place` |
 | Enable WhatsApp RSVP | Set `CONFIG.whatsapp = "447700900123"` (country code, no +) |
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
+| Swap hero art | Replace `assets/hero/*.webp`, then re-check the `.hero-art .*` percentages in *Hero* above |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, and the `.intro.leave` fade |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
@@ -373,10 +482,11 @@ upgraded-memory/
 ## Gotchas
 
 1. **Don't minify the HTML** — the inline SVG data URLs in `:root` are fragile to whitespace changes. If you must minify, use a tool that preserves data URLs intact.
-2. **`buildCoast()` runs once** on load — it writes procedural SVG paths into `<svg id="coast">`. If you hot-reload CSS only, the coast won't update (full reload needed).
+2. **Hero overlays are stage-relative** — `.hero-art .*` rules use `%` of `.hero-stage`, so they stay inside the frame in both modes (poster stage 2:3; phone stage = full viewport). The scene itself uses `object-fit:cover`, so on tall phones its side margins crop further; if the composition moves, re-check both overlay % and the `cover` crop. `.hero-backdrop` is a blurred copy of the same file: loading it once is enough (browser cache), do not add a second asset.
 3. **`body.locked`** prevents scroll during intro; removed in `reveal()`. Don't add global `overflow:hidden` elsewhere.
 4. **Envelope size** controlled by `--u`, `--flapw`, `--bodyw` and the `--z` zoom in the `.intro` rule — `--z` sets how far the envelope is scaled up (it must stay in sync with the face's bottom edge reaching `100svh`).
 5. **No build pipeline** — edits to `index.html` are live immediately. Commit the file directly.
+6. **Hero cutouts are keyed from JPEGs** — their edges have no authored alpha; keep transformations/animations that reveal them over dark/colored backgrounds in mind, and swap in true-alpha source files when available.
 
 ---
 
@@ -385,6 +495,7 @@ upgraded-memory/
 - Fonts: [Gentium Book Plus](https://fonts.google.com/specimen/Gentium+Book+Plus) (SIL OFL), [Pinyon Script](https://fonts.google.com/specimen/Pinyon+Script) (SIL OFL)
 - Procedural textures: custom SVG `feTurbulence` filters
 - Envelope artwork: derived from user-provided reference images
+- Hero scene artwork: user-provided illustrated plate and overlay pieces (bunting, balloons, flowers/petals)
 - Code: vanilla, no external libraries
 
 ---
