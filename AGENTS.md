@@ -31,7 +31,7 @@ index.html
 ├── <head>
 │   ├── CSS custom properties (colors, fonts, procedural textures)
 │   ├── <style> block — all styles inline (~2 KB gz)
-│   └── Google Fonts preconnect (Gentium Book Plus + Pinyon Script)
+│   └── Google Fonts preconnect (Della Respira + Pinyon Script)
 ├── <body class="locked">
 │   ├── <svg> symbol defs (lemon, satin filter, subtle glow filter)
 │   ├── <section class="intro"> — two-part envelope animation
@@ -74,8 +74,8 @@ index.html
 | `--rose-soft` | `#F0DDD8` | Soft derived rose tint for section gradients |
 | `--saffron-soft` | `#F1D5A2` | Soft saffron tint for icon chips |
 | `--ink` | `#3A2430` | Body text |
-| `--script` | `Pinyon Script…` | Display/cursive |
-| `--serif` | `Gentium Book Plus…` | Headings/body |
+| `--script` | `Pinyon Script…` | Display/cursive (names) |
+| `--serif` | `Della Respira…` | Headings/body |
 | `--paper` | SVG `feTurbulence` | Paper texture bg |
 | `--fibre` | SVG `feTurbulence` | Fine fibre texture |
 | `--tile` | SVG pattern | Subtle geometric tile |
@@ -302,7 +302,7 @@ draws or measures the art.
 - `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
 - `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
-- `.hero-content` — `left:50%; top:33.2%; transform:translateX(-50%); width:90%`, centered column.
+- `.hero-content` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%`, centered column.
 - `.cue` — absolute sibling of `.hero-stage` inside `.hero`; translucent cream pill (`rgba(255,247,240,.74)` + backdrop blur) with `nudge` animation.
 
 **Overlay placement (locked in % of the 2:3 stage)**
@@ -394,7 +394,7 @@ All copy lives in two objects at the top of the script block:
 const CONFIG = {
   nameA: "Sofia",
   nameB: "Luca",
-  host: "Together with their families",
+  host: "Please join us in celebrating the",
   date: "2027-02-20T18:30:00",        // ISO local
   timeNote: "Doors open at golden hour",
   venue: "Villa Rosa",
@@ -437,7 +437,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 ## Adding / Changing Content
 
 1. **Names / date / venue** → edit `CONFIG` (script block) — everything else derives.
-2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans`.
+2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans` (now Della Respira for serif/sans, Pinyon Script for names only).
 3. **Colors** → edit `:root` custom properties.
 4. **Envelope artwork** → replace `assets/envelope-body.svg` / `assets/envelope-flap.svg` (keep the 2:1 `1774×887` viewBox and the flat flap edge at 3.44%). The `.bg` still crops `assets/envelope-body.webp`; re-check it if the petals move.
 5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`.
@@ -533,7 +533,7 @@ upgraded-memory/
 
 ## License / Credits
 
-- Fonts: [Gentium Book Plus](https://fonts.google.com/specimen/Gentium+Book+Plus) (SIL OFL), [Pinyon Script](https://fonts.google.com/specimen/Pinyon+Script) (SIL OFL)
+- Fonts: [Della Respira](https://fonts.google.com/specimen/Della+Respira) (SIL OFL), [Pinyon Script](https://fonts.google.com/specimen/Pinyon+Script) (SIL OFL)
 - Procedural textures: custom SVG `feTurbulence` filters
 - Envelope artwork: derived from user-provided reference images
 - Hero scene artwork: user-provided illustrated plate and overlay pieces (bunting, balloons, flowers/petals)

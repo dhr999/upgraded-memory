@@ -7,14 +7,14 @@
 <title>You're invited · Engagement Celebration</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Della+Respira&family=Pinyon+Script&display=swap" rel="stylesheet">
 <style>
 :root{
   --plum:#54283F; --rose:#A65F68; --rose-deep:#84464F; --oldrose:#E7C8C0; --saffron:#D99A42; --parchment:#F3E9D8;
   --plum-deep:#2E1322; --cream:#FFF9EE; --rose-soft:#F0DDD8; --saffron-soft:#F1D5A2; --ink:#3A2430;
   --script:'Pinyon Script','Snell Roundhand','Apple Chancery','Brush Script MT',cursive;
-  --serif:'Gentium Book Plus',Georgia,'Times New Roman',serif;
-  --sans:'Gentium Book Plus',Georgia,'Times New Roman',serif;
+  --serif:'Della Respira',Georgia,'Times New Roman',serif;
+  --sans:'Della Respira',Georgia,'Times New Roman',serif;
   --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' seed='5' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fff' diffuseConstant='1.18' surfaceScale='.32'%3E%3CfeDistantLight azimuth='45' elevation='62'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
   --fibre:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .45' numOctaves='3' seed='9' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fff' diffuseConstant='1.16' surfaceScale='.22'%3E%3CfeDistantLight azimuth='60' elevation='64'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
   --tile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='none' stroke='%23A65F68' stroke-width='1.2'%3E%3Ccircle cx='45' cy='45' r='30'/%3E%3Cpath d='M45 15Q58 32 75 45Q58 58 45 75Q32 58 15 45Q32 32 45 15Z'/%3E%3Ccircle cx='45' cy='45' r='6'/%3E%3Cpath d='M0 0L12 12M90 0L78 12M0 90L12 78M90 90L78 78'/%3E%3C/g%3E%3C/svg%3E");
@@ -167,17 +167,15 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .hero-art .balloon-pink{left:2.8%;top:23.6%;width:14.4%}
 .hero-art .balloon-green{left:18.6%;top:31.4%;width:6.4%}
 .hero-art .balloon-blue{left:85.4%;top:25.3%;width:9.7%}
-.hero-content{position:absolute;z-index:2;left:50%;top:33.2%;transform:translateX(-50%);
+.hero-content{position:absolute;z-index:2;left:50%;top:34.2%;transform:translateX(-50%);
   width:90%;display:flex;flex-direction:column;align-items:center;text-align:center}
-.eyebrow{font:500 clamp(.66rem,1.28cqw,.82rem)/1.6 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#143f63}
+.eyebrow{font:500 clamp(.83rem,1.45cqw,.99rem)/1.6 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#143f63}
+.occasion{font:400 clamp(1.35rem,3.7cqw,2.4rem)/1.3 var(--serif);color:var(--ink);margin-top:.2em;text-align:center}
 .names{font:400 clamp(3rem,12.2cqw,8rem)/1.05 var(--script);color:var(--navy);margin:.08em 0 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
   text-shadow:0 1px 0 rgba(255,244,236,.4)}
 .names i{font:italic 400 .55em var(--serif);color:#23608f}
 .engaged{font:italic 500 clamp(1.35rem,3.7cqw,2.4rem)/1.2 var(--serif);color:var(--ink);margin-top:.12em}
-.divider{display:flex;align-items:center;gap:14px;margin:clamp(10px,1.7cqw,18px) 0 clamp(8px,1.3cqw,14px);color:#c07c50}
-.divider::before,.divider::after{content:"";width:clamp(36px,8.5cqw,90px);height:1px;background:linear-gradient(90deg,transparent,currentColor)}
-.divider::after{transform:scaleX(-1)}
-.divider svg{width:clamp(20px,2.5cqw,26px);height:auto;aspect-ratio:1}
+.divider{width:clamp(80px,18cqw,180px);height:1px;background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);margin:clamp(10px,1.7cqw,18px) auto}
 .when{font:500 clamp(.72rem,1.55cqw,.98rem)/1.7 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#143f63}
 .where{font:italic 400 clamp(1rem,2.05cqw,1.3rem) var(--serif);color:var(--ink);margin-top:2px}
 .cue{position:absolute;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);text-decoration:none;color:var(--navy);
@@ -188,10 +186,9 @@ body.opened .invite{opacity:1;pointer-events:auto}
 @keyframes nudge{50%{transform:translateY(4px)}}
 /* narrow stages (phones, small posters): keep the text clear of the balloons */
 @container (max-width:520px){
-  .eyebrow{font-size:.6rem;letter-spacing:.14em}
+  .eyebrow{font-size:.75rem;letter-spacing:.14em}
   .names{font-size:clamp(2.8rem,12.2cqw,8rem)}
-  .engaged{margin-top:.08em}
-  .divider{gap:10px;margin:6px 0 5px}
+  .divider{margin:6px auto}
   .when{letter-spacing:.16em}
   .where{margin-top:0}
 }
@@ -293,9 +290,9 @@ footer svg{width:30px;height:30px;margin-top:14px}
 
       <div class="hero-content">
         <p class="eyebrow rv" data-d=".1" data-bind="host"></p>
+        <p class="occasion rv" data-d=".2">Engagement of</p>
         <h1 class="names rv" data-d=".3"><span data-bind="nameA"></span><i>&amp;</i><span data-bind="nameB"></span></h1>
-        <p class="engaged rv" data-d=".5">are engaged!</p>
-        <div class="divider rv" data-d=".6"><svg aria-hidden="true"><use href="#lemon"/></svg></div>
+        <div class="divider rv" data-d=".6"></div>
         <p class="when rv" data-d=".7"><span data-bind="dateShort"></span> · <span data-bind="time"></span></p>
         <p class="where rv" data-d=".8" data-bind="place"></p>
       </div>
@@ -373,7 +370,7 @@ footer svg{width:30px;height:30px;margin-top:14px}
 const CONFIG = {
   nameA: "Sofia",
   nameB: "Luca",
-  host: "Together with their families",
+  host: "Please join us in celebrating the",
   date: "2027-02-20T18:30:00",          // local time, ISO format
   timeNote: "Doors open at golden hour",
   venue: "Villa Rosa",
