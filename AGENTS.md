@@ -31,7 +31,7 @@ index.html
 ├── <head>
 │   ├── CSS custom properties (colors, fonts, procedural textures)
 │   ├── <style> block — all styles inline (~2 KB gz)
-│   └── Google Fonts preconnect (Della Respira + Pinyon Script)
+│   └── Google Fonts preconnect (Della Respira + Great Vibes)
 ├── <body class="locked">
 │   ├── <svg> symbol defs (lemon, satin filter, subtle glow filter)
 │   ├── <section class="intro"> — two-part envelope animation
@@ -74,7 +74,7 @@ index.html
 | `--rose-soft` | `#F0DDD8` | Soft derived rose tint for section gradients |
 | `--saffron-soft` | `#F1D5A2` | Soft saffron tint for icon chips |
 | `--ink` | `#3A2430` | Body text |
-| `--script` | `Pinyon Script…` | Display/cursive (names) |
+| `--script` | `Great Vibes…` | Display/cursive (names) |
 | `--serif` | `Della Respira…` | Headings/body |
 | `--paper` | SVG `feTurbulence` | Paper texture bg |
 | `--fibre` | SVG `feTurbulence` | Fine fibre texture |
@@ -437,7 +437,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 ## Adding / Changing Content
 
 1. **Names / date / venue** → edit `CONFIG` (script block) — everything else derives.
-2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans` (now Della Respira for serif/sans, Pinyon Script for names only).
+2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans` (now Della Respira for serif/sans, Great Vibes for names only).
 3. **Colors** → edit `:root` custom properties.
 4. **Envelope artwork** → replace `assets/envelope-body.svg` / `assets/envelope-flap.svg` (keep the 2:1 `1774×887` viewBox and the flat flap edge at 3.44%). The `.bg` still crops `assets/envelope-body.webp`; re-check it if the petals move.
 5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`.
@@ -533,7 +533,7 @@ upgraded-memory/
 
 ## License / Credits
 
-- Fonts: [Della Respira](https://fonts.google.com/specimen/Della+Respira) (SIL OFL), [Pinyon Script](https://fonts.google.com/specimen/Pinyon+Script) (SIL OFL)
+- Fonts: [Della Respira](https://fonts.google.com/specimen/Della+Respira) (SIL OFL), [Great Vibes](https://fonts.google.com/specimen/Great+Vibes) (SIL OFL)
 - Procedural textures: custom SVG `feTurbulence` filters
 - Envelope artwork: derived from user-provided reference images
 - Hero scene artwork: user-provided illustrated plate and overlay pieces (bunting, balloons, flowers/petals)
