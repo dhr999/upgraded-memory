@@ -268,7 +268,7 @@ function reveal(){
 ## Invitation Page — Sections
 
 ### Hero (`header.hero`)
-The hero is an illustrated **2:3 poster stage** (`assets/hero/scene.webp`,
+The hero is an illustrated **2:3 poster stage** (`assets/hero/scene.svg`,
 1024×1536 — pink Mughal arch, bunting, balloons, canal houses and bridge) with
 overlay pieces placed in CSS, with the bunting and three balloons gently
 swaying via GSAP at independent rhythms.
@@ -281,12 +281,12 @@ draws or measures the art.
   <div class="hero-backdrop" aria-hidden="true"></div>
   <div class="hero-stage">
     <div class="hero-art" aria-hidden="true">
-      <img class="scene" src="assets/hero/scene.webp" alt="" draggable="false">
-      <img class="bunting" src="assets/hero/bunting.webp" alt="" draggable="false">
-      <img class="scene scene-front" src="assets/hero/scene.webp" alt="" draggable="false">
-      <img class="balloon balloon-pink" src="assets/hero/balloon-pink.webp" alt="" draggable="false">
-      <img class="balloon balloon-green" src="assets/hero/balloon-green.webp" alt="" draggable="false">
-      <img class="balloon balloon-blue" src="assets/hero/balloon-blue.webp" alt="" draggable="false">
+      <img class="scene" src="assets/hero/scene.svg" alt="" draggable="false">
+      <img class="bunting" src="assets/hero/bunting.svg" alt="" draggable="false">
+      <img class="scene scene-front" src="assets/hero/scene.svg" alt="" draggable="false">
+      <img class="balloon balloon-pink" src="assets/hero/balloon-pink.svg" alt="" draggable="false">
+      <img class="balloon balloon-green" src="assets/hero/balloon-sage.svg" alt="" draggable="false">
+      <img class="balloon balloon-blue" src="assets/hero/balloon-blue.svg" alt="" draggable="false">
     </div>
     <div class="hero-content">…eyebrow / names / engaged / divider / when / where…</div>
   </div>
@@ -298,10 +298,10 @@ draws or measures the art.
 - `.hero` — `min-height:100svh`, flex-centered, `overflow:hidden`, `isolation:isolate`, pink fallback `#e7a5bb`. `--sw` / `--sh` define the stage size:
   - narrower than 2:3 (phones): `--sw:100vw; --sh:100svh` — the stage is the full viewport and `.scene` `object-fit: cover` fills it edge to edge, cropping the art's side margins only (no letterbox bands, no mask fade).
   - 2:3 and wider (`@media (min-aspect-ratio:2/3)`): `--sh:max(100svh,640px); --sw:calc(var(--sh)*2/3); min-height:var(--sh)`.
-- `.hero-backdrop` — blurred `cover` copy of `scene.webp` (`blur(46px) brightness(1.01) saturate(1.04) scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones.
+- `.hero-backdrop` — blurred `cover` copy of `scene.svg` (`blur(46px) brightness(1.01) saturate(1.04) scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones.
 - `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
-- `.hero-art .scene-front` — a second copy of `scene.webp` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.webp` is replaced or its arch moves, regenerate the mask path from the new wall contour.
+- `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
 - `.hero-content` — `left:50%; top:33.2%; transform:translateX(-50%); width:90%`, centered column.
 - `.cue` — absolute sibling of `.hero-stage` inside `.hero`; translucent cream pill (`rgba(255,247,240,.74)` + backdrop blur) with `nudge` animation.
 
@@ -309,7 +309,7 @@ draws or measures the art.
 
 | Selector | Knob | Value |
 |----------|------|-------|
-| `.bunting` | `left/top/width` | `9% / 6.4% / 82%` |
+| `.bunting` | `left/top/width` | `9% / 5.5% / 82%` |
 | `.balloon-pink` | `left/top/width` | `2.8% / 23.6% / 14.4%` |
 | `.balloon-green` | `left/top/width` | `18.6% / 31.4% / 6.4%` |
 | `.balloon-blue` | `left/top/width` | `85.4% / 25.3% / 9.7%` |
@@ -321,7 +321,7 @@ the scene behind them crops its side margins.
 The **supplied art differs** from that reference (target has navy banners,
 red/teal balloons and six parrots; the supplied pieces are the cream lotus
 bunting, pink/green/blue balloons and two parrots), so the target is a
-placement guide only. The bunting was raised from `8.1%` to `6.4%` so its ends
+placement guide only. The bunting was raised from `8.1%` to `6.4%` and then to `5.5%` so its ends
 tuck cleanly behind the arch wall and the panels clear the hero copy.
 
 **Hero sway (GSAP: bunting + balloons)**
@@ -367,8 +367,8 @@ component and trimming to bbox + 2px. Swap them for authored alpha WebPs if
 available — the placement CSS does not depend on pixel dimensions, only on
 aspect ratio.
 
-**Flower / petal assets (reserved)**: `assets/hero/flower-{bud,single,spray}.webp`
-and `petal-{1,2,3}.webp` are processed and trimmed but **not placed** in the
+**Flower / petal assets (reserved)**: `assets/hero/flower-{bud,single,spray}.svg`
+and `petal-{1,2,3}.svg` are processed and trimmed but **not placed** in the
 hero yet — the scene plate already carries corner florals, and these are for
 the later component-animation step.
 
@@ -440,7 +440,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans`.
 3. **Colors** → edit `:root` custom properties.
 4. **Envelope artwork** → replace `assets/envelope-body.svg` / `assets/envelope-flap.svg` (keep the 2:1 `1774×887` viewBox and the flat flap edge at 3.44%). The `.bg` still crops `assets/envelope-body.webp`; re-check it if the petals move.
-5. **Hero scene** → replace `assets/hero/scene.webp` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`.
+5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`.
 
 ---
 
@@ -457,7 +457,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 
 - **Single HTML file** (~30 KB gz) — no JS/CSS bundles, no framework.
 - **Fonts**: `preconnect` + `display=swap`; only two families.
-- **Images**: two self-contained SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.webp` (~192 KB) plus four placed overlays (`bunting.webp` plus 3 balloon WebPs, ~150 KB total); flower/petal WebPs (~25–55 KB each) are not requested until placed.
+- **Images**: two self-contained SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~6 MB) plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed.
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
 - **No CDN / no analytics**: GSAP 3 core is vendored locally at `assets/vendor/gsap.min.js` (~73 KB raw, ~28 KB gz); no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
 - **First paint**: Hero scene image + blurred CSS backdrop + text; no canvas or JS-generated art. On load only `.rv` scroll-reveal, the intro sequence, and eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent) run.
@@ -490,11 +490,11 @@ upgraded-memory/
 │   ├── envelope-body.webp  # original face bitmap, cropped for .bg
 │   ├── envelope-flap.svg   # flap: petal field + vector Ganesha
 │   ├── hero/
-│   │   ├── scene.webp       # 1024×1536 illustrated 2:3 plate
-│   │   ├── bunting.webp     # overlay (positioned in CSS)
-│   │   ├── balloon-pink.webp / balloon-green.webp / balloon-blue.webp
-│   │   ├── flower-bud.webp / flower-single.webp / flower-spray.webp  # reserved for animation
-│   │   └── petal-1.webp / petal-2.webp / petal-3.webp                # reserved for animation
+│   │   ├── scene.svg       # 1024×1536 illustrated 2:3 plate
+│   │   ├── bunting.svg     # overlay (positioned in CSS)
+│   │   ├── balloon-pink.svg / balloon-sage.svg / balloon-blue.svg
+│   │   ├── flower-bud.svg / flower-single.svg / flower-spray.svg  # reserved for animation
+│   │   └── petal-1.svg / petal-2.svg / petal-3.svg                # reserved for animation
 │   └── vendor/
 │       └── gsap.min.js      # GSAP 3.15.1 core (balloon sway)
 └── AGENTS.md           # this file
@@ -511,7 +511,7 @@ upgraded-memory/
 | Change venue | Edit `CONFIG.venue` / `CONFIG.address` / `CONFIG.place` |
 | Enable WhatsApp RSVP | Set `CONFIG.whatsapp = "447700900123"` (country code, no +) |
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
-| Swap hero art | Replace `assets/hero/*.webp`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour |
+| Swap hero art | Replace `assets/hero/*.svg`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour |
 | Adjust hero sway | Edit the `sway` array in `index.html` (`[selector, angle°, duration, delay, bob %, bobDuration, bobDelay]`; first row is the bunting) |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, and the `.intro.leave` fade |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
@@ -521,13 +521,13 @@ upgraded-memory/
 ## Gotchas
 
 1. **Don't minify the HTML** — the inline SVG data URLs in `:root` are fragile to whitespace changes. If you must minify, use a tool that preserves data URLs intact.
-2. **Hero overlays are stage-relative** — `.hero-art .*` rules use `%` of `.hero-stage`, so they stay inside the frame in both modes (poster stage 2:3; phone stage = full viewport). The scene itself uses `object-fit:cover`, so on tall phones its side margins crop further; if the composition moves, re-check both overlay % and the `cover` crop. `.hero-backdrop` is a blurred copy of the same file: loading it once is enough (browser cache), do not add a second asset.
+2. **Hero overlays are stage-relative** — `.hero-art .*` rules use `%` of `.hero-stage`, so they stay inside the frame in both modes (poster stage 2:3; phone stage = full viewport). The scene itself uses `object-fit:cover`, so on tall phones its side margins crop further; if the composition moves, re-check both overlay % and the `cover` crop. `.hero-backdrop` is a blurred copy of the same file (now `scene.svg`): loading it once is enough (browser cache), do not add a second asset.
 3. **`body.locked`** prevents scroll during intro; removed in `reveal()`. Don't add global `overflow:hidden` elsewhere.
 4. **Envelope size** controlled by `--u`, `--flapw`, `--bodyw` and the `--z` zoom in the `.intro` rule — `--z` sets how far the envelope is scaled up (it must stay in sync with the face's bottom edge reaching `100svh`).
 5. **No build pipeline** — edits to `index.html` are live immediately. Commit the file directly.
 6. **Hero cutouts are keyed from JPEGs** — their edges have no authored alpha; keep transformations/animations that reveal them over dark/colored backgrounds in mind, and swap in true-alpha source files when available.
 7. **GSAP owns overlay transforms** — don't add a CSS `transform` to `.balloon*` or `.bunting` placement rules (use `left/top/width`); the bunting is centered by `left: 9%` with `width: 82%`. Pivot the sway via `transform-origin` in CSS. If you animate another element that has its own CSS transform, either move the offset into layout (preferred) or let GSAP account for it via `xPercent`/`yPercent` — never mix GSAP tweens with a CSS transform on the same element.
-8. **Bunting ends hide behind `.scene-front`** — the foreground scene copy and its mask are the layering mechanism; keep it *after* `.bunting` and *before* the balloons in DOM order. Don't remove the `scene` class from `.scene-front` (it supplies positioning and `object-fit:cover`), and keep the mask's 1024×1536 frame matched to `scene.webp` so `mask-size:cover` tracks the scene crop.
+8. **Bunting ends hide behind `.scene-front`** — the foreground scene copy and its mask are the layering mechanism; keep it *after* `.bunting` and *before* the balloons in DOM order. Don't remove the `scene` class from `.scene-front` (it supplies positioning and `object-fit:cover`), and keep the mask's 1024×1536 frame matched to `scene.svg` so `mask-size:cover` tracks the scene crop.
 
 ---
 
