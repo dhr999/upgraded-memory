@@ -7,7 +7,12 @@
 <title>You're invited · Engagement Celebration</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Della+Respira&family=Great+Vibes&display=swap" rel="stylesheet">
+<!-- intro artwork is the first paint: fetch it ahead of the hidden hero art -->
+<link rel="preload" as="image" href="assets/envelope-body.svg" fetchpriority="high">
+<link rel="preload" as="image" href="assets/envelope-flap.svg" fetchpriority="high">
+<!-- fonts must not block first paint; load async and swap in -->
+<link href="https://fonts.googleapis.com/css2?family=Della+Respira&family=Great+Vibes&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Della+Respira&family=Great+Vibes&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   --plum:#54283F; --rose:#A65F68; --rose-deep:#84464F; --oldrose:#E7C8C0; --saffron:#D99A42; --parchment:#F3E9D8;
@@ -20,8 +25,9 @@
   --tile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='none' stroke='%23A65F68' stroke-width='1.2'%3E%3Ccircle cx='45' cy='45' r='30'/%3E%3Cpath d='M45 15Q58 32 75 45Q58 58 45 75Q32 58 15 45Q32 32 45 15Z'/%3E%3Ccircle cx='45' cy='45' r='6'/%3E%3Cpath d='M0 0L12 12M90 0L78 12M0 90L12 78M90 90L78 78'/%3E%3C/g%3E%3C/svg%3E");
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{font-family:var(--sans);color:var(--ink);background:var(--parchment);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:hidden}
+/* clip (not hidden) on body keeps position:sticky descendants working */
+body{font-family:var(--sans);color:var(--ink);background:var(--parchment);overflow-x:clip;-webkit-font-smoothing:antialiased}
 body.locked{overflow:hidden;height:100svh;background:var(--plum-deep)}
 button{font:inherit;cursor:pointer}
 
@@ -139,15 +145,21 @@ body.opened .invite{opacity:1;pointer-events:auto}
    covers it (cropping the side margins) so the scene fills the whole screen
    with no letterbox bands.
    2:3 and wider: the plate fills the viewport height, centered, with a
-   blurred copy of itself filling the sides. */
-.hero{position:relative;min-height:100svh;overflow:hidden;isolation:isolate;
+   blurred copy of itself filling the sides.
+
+   The hero is pinned by CSS position:sticky, never by JS fixed positioning:
+   .hero-wrap supplies the scroll distance and .hero sticks inside it. The
+   stage is sized with 100lvh (large viewport = toolbars hidden), so when
+   mobile browser bars slide away mid-scroll the sticky hero already covers
+   the taller viewport — no white gap at the bottom, no lock-height mismatch. */
+.hero-wrap{position:relative;height:calc(100vh + 160vh);height:calc(100lvh + 160svh)}
+.hero{position:sticky;top:0;overflow:hidden;isolation:isolate;
   display:flex;align-items:center;justify-content:center;text-align:center;
-  background:#e7a5bb;--sw:100vw;--sh:100svh}
+  background:#e7a5bb;--sw:100vw;--sh:100lvh;height:var(--sh)}
 @media (min-aspect-ratio:2/3){
-  .hero{--sh:max(100svh,640px);--sw:calc(var(--sh)*2/3);min-height:var(--sh)}
+  .hero{--sh:max(100lvh,640px);--sw:calc(var(--sh)*2/3)}
 }
-.hero-backdrop{position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:#e7a5bb url(assets/hero/scene.svg) center/cover no-repeat;
+.hero-backdrop{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;
   filter:blur(46px) brightness(1.01) saturate(1.04);transform:scale(1.24)}
 .hero-stage{position:relative;z-index:1;flex:none;width:var(--sw);height:var(--sh);container-type:size}
 .hero-art{position:absolute;inset:0}
@@ -178,7 +190,18 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .divider{width:clamp(80px,18cqw,180px);height:1px;background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);margin:clamp(10px,1.7cqw,18px) auto}
 .when{font:500 clamp(.72rem,1.55cqw,.98rem)/1.7 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#143f63}
 .where{font:italic 400 clamp(1rem,2.05cqw,1.3rem) var(--serif);color:var(--ink);margin-top:2px}
-.cue{position:absolute;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);text-decoration:none;color:var(--navy);
+
+/* Hero story — scroll-triggered text transition (lines → words → chars) */
+.hero-story{position:absolute;z-index:2;left:50%;top:34.2%;transform:translateX(-50%);
+  width:90%;max-width:680px;text-align:center;opacity:0;pointer-events:none}
+.story-text{font:400 clamp(1.1rem,2.2cqw,1.5rem)/1.7 var(--serif);color:var(--ink);
+  text-shadow:0 1px 0 rgba(255,244,236,.3)}
+.story-line{display:block}
+.story-word{display:inline-block;white-space:nowrap}
+.ch{display:inline-block;will-change:opacity,transform}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+.cue{position:absolute;z-index:3;left:50%;bottom:10px;bottom:calc(10px + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
   font:500 .66rem var(--sans);letter-spacing:.34em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:2px;
   padding:6px 14px 5px 19px;border-radius:999px;background:rgba(255,247,240,.74);box-shadow:0 4px 14px -8px rgba(60,20,40,.5);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -235,6 +258,9 @@ footer svg{width:30px;height:30px;margin-top:14px}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
+  /* no scroll-driven transition: keep the hero in normal flow (no dead sticky scroll) */
+  .hero-wrap{height:auto}
+  .hero{position:relative}
 }
 
 </style>
@@ -276,30 +302,36 @@ footer svg{width:30px;height:30px;margin-top:14px}
 <!-- ═════════ INVITE ═════════ -->
 <main class="invite" id="invite" inert>
 
-  <header class="hero" id="top">
-    <div class="hero-backdrop" aria-hidden="true"></div>
-    <div class="hero-stage">
-      <div class="hero-art" aria-hidden="true">
-        <img class="scene" src="assets/hero/scene.svg" alt="" draggable="false">
-        <img class="bunting" src="assets/hero/bunting.svg" alt="" draggable="false">
-        <img class="scene scene-front" src="assets/hero/scene.svg" alt="" draggable="false">
-        <img class="balloon balloon-pink" src="assets/hero/balloon-pink.svg" alt="" draggable="false">
-        <img class="balloon balloon-green" src="assets/hero/balloon-sage.svg" alt="" draggable="false">
-        <img class="balloon balloon-blue" src="assets/hero/balloon-blue.svg" alt="" draggable="false">
+  <div class="hero-wrap">
+    <header class="hero" id="top">
+      <img class="hero-backdrop" data-src="assets/hero/scene.svg" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
+      <div class="hero-stage">
+        <div class="hero-art" aria-hidden="true">
+          <img class="scene" data-src="assets/hero/scene.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+          <img class="bunting" data-src="assets/hero/bunting.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+          <img class="scene scene-front" data-src="assets/hero/scene.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+          <img class="balloon balloon-pink" data-src="assets/hero/balloon-pink.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+          <img class="balloon balloon-green" data-src="assets/hero/balloon-sage.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+          <img class="balloon balloon-blue" data-src="assets/hero/balloon-blue.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+        </div>
+
+        <div class="hero-content">
+          <p class="eyebrow rv" data-d=".1" data-bind="host"></p>
+          <p class="occasion rv" data-d=".2">Engagement of</p>
+          <h1 class="names rv" data-d=".3"><span data-bind="nameA"></span><i>&amp;</i><span data-bind="nameB"></span></h1>
+          <div class="divider rv" data-d=".6"></div>
+          <p class="when rv" data-d=".7"><span data-bind="dateShort"></span> · <span data-bind="time"></span></p>
+          <p class="where rv" data-d=".8" data-bind="place"></p>
+        </div>
+        <div class="hero-story" aria-hidden="true">
+          <p class="story-text" data-bind="story" aria-hidden="true"></p>
+          <p class="sr-only" data-bind="story"></p>
+        </div>
       </div>
 
-      <div class="hero-content">
-        <p class="eyebrow rv" data-d=".1" data-bind="host"></p>
-        <p class="occasion rv" data-d=".2">Engagement of</p>
-        <h1 class="names rv" data-d=".3"><span data-bind="nameA"></span><i>&amp;</i><span data-bind="nameB"></span></h1>
-        <div class="divider rv" data-d=".6"></div>
-        <p class="when rv" data-d=".7"><span data-bind="dateShort"></span> · <span data-bind="time"></span></p>
-        <p class="where rv" data-d=".8" data-bind="place"></p>
-      </div>
-    </div>
-
-    <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg></a>
-  </header>
+      <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg></a>
+    </header>
+  </div>
 
   <section class="block" id="details">
     <div class="inner">
@@ -364,7 +396,6 @@ footer svg{width:30px;height:30px;margin-top:14px}
   </footer>
 </main>
 
-<script src="assets/vendor/gsap.min.js"></script>
 <script>
 /* ═══════ EDIT YOUR DETAILS HERE ═══════ */
 const CONFIG = {
@@ -380,7 +411,11 @@ const CONFIG = {
   rsvpEmail: "you@example.com",
   whatsapp: "",                          // e.g. "447700900123" (country code, no +). Leave empty to use email.
   dressTitle: "Coastal chic",
-  dressText: "Think linen, silk and sea breezes — heritage plum, dusty rose and a touch of saffron, softened with aged parchment."
+  dressText: "Think linen, silk and sea breezes — heritage plum, dusty rose and a touch of saffron, softened with aged parchment.",
+  story: `In Vadodara, our paths remained apart,
+Till fate brought two wandering hearts to the UK.
+One Sunday, at eleven, began a story written in the stars.
+And little did we know, that moment held a universe yet to unfold.`
 };
 
 /* ═══════ bindings ═══════ */
@@ -392,7 +427,8 @@ const TXT = {
   dateShort: fmt({day:'numeric', month:'long', year:'numeric'}),
   weekday: fmt({weekday:'long'}),
   dateRest: fmt({day:'numeric', month:'long', year:'numeric'}),
-  time: d.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit', hour12:true}).replace(' ', '').toLowerCase().replace(/(am|pm)/, ' $1')
+  time: d.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit', hour12:true}).replace(' ', '').toLowerCase().replace(/(am|pm)/, ' $1'),
+  story: CONFIG.story
 };
 document.querySelectorAll('[data-bind]').forEach(el => { el.textContent = TXT[el.dataset.bind] ?? ''; });
 document.getElementById('mono').textContent = CONFIG.nameA[0] + ' & ' + CONFIG.nameB[0];
@@ -406,6 +442,28 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
   const intro = $('intro'), env = $('env'), hint = $('hint');
   let opened = false, revealed = false;
 
+  // The hero art sits hidden behind the intro. Defer its (multi-MB) scene and
+  // overlays until the envelope face + flap have loaded, so the intro never
+  // competes for bandwidth; tapping the envelope starts them immediately.
+  let heroRequested = false;
+  function loadHero(){
+    if (heroRequested) return; heroRequested = true;
+    loadGsap();   // GSAP/ScrollTrigger are only needed for the hero, not the envelope
+    document.querySelectorAll('.hero [data-src]').forEach(img => {
+      img.src = img.dataset.src;
+      img.removeAttribute('data-src');
+    });
+  }
+  const introReady = ['img.env-body.feather', '.flap img'].map(sel => {
+    const img = intro.querySelector(sel);
+    if (!img || img.complete) return Promise.resolve();
+    return new Promise(res => {
+      img.addEventListener('load', res, {once:true});
+      img.addEventListener('error', res, {once:true});
+    });
+  });
+  Promise.all(introReady).then(() => setTimeout(loadHero, 0));
+
   function reveal(){
     if (revealed) return; revealed = true;
     intro.classList.add('leave');
@@ -415,6 +473,7 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
   }
   function open(){
     if (opened) return; opened = true;
+    loadHero();
     hint.classList.add('gone'); env.removeAttribute('tabindex'); env.style.cursor = 'default';
     document.getElementById('invite').removeAttribute('inert');
     startPage();                           // hero text staggers in behind the opening gap
@@ -430,7 +489,7 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
 })();
 
 /* ═══════ hero sway (GSAP: bunting + balloons) ═══════ */
-(function heroSway(){
+function heroSway(){
   if (!window.gsap) return;
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     // each piece gets its own slow pendulum sway + a slightly out-of-step
@@ -450,7 +509,103 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
         {yPercent:bob, duration:bobDur, ease:'sine.inOut', repeat:-1, yoyo:true, delay:bobDelay});
     });
   });
-})();
+}
+
+/* ═══════ hero story scroll transition (GSAP: ScrollTrigger) ═══════ */
+function heroStoryTransition(){
+  if (!window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    const wrap = document.querySelector('.hero-wrap');
+    const heroContent = document.querySelector('.hero-content');
+    const heroStory = document.querySelector('.hero-story');
+    const storyText = document.querySelector('.story-text');
+    const cue = document.querySelector('.cue');
+    if (!wrap || !heroContent || !heroStory || !storyText) return;
+
+    // Split the story into lines → words → characters. Words are inline-block
+    // and unbreakable so lines still wrap between words; each line is a block
+    // so the supplied line breaks survive the split.
+    const text = storyText.textContent.trim();
+    storyText.textContent = '';
+    const chars = [];
+    text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+      const lineEl = document.createElement('span');
+      lineEl.className = 'story-line';
+      const words = line.split(/\s+/);
+      words.forEach((word, i) => {
+        const wordEl = document.createElement('span');
+        wordEl.className = 'story-word';
+        for (const ch of word) {
+          const span = document.createElement('span');
+          span.className = 'ch';
+          span.textContent = ch;
+          wordEl.appendChild(span);
+          chars.push(span);
+        }
+        lineEl.appendChild(wordEl);
+        if (i < words.length - 1) lineEl.appendChild(document.createTextNode(' '));
+      });
+      storyText.appendChild(lineEl);
+    });
+
+    // CSS keeps the story hidden until JS is ready; reduced-motion or a
+    // missing GSAP leaves the normal hero copy visible and the story hidden.
+    gsap.set(heroStory, {opacity: 1});
+    // Staggered from()/fromTo() tweens only render the first target's start
+    // state immediately, so set every character explicitly before the scrub.
+    gsap.set(chars, {opacity: 0, y: 9});
+
+    // No pin here: .hero is position:sticky inside .hero-wrap, so browser
+    // toolbars hiding/showing can never expose a gap. ScrollTrigger only
+    // scrubs the timeline across the wrapper's scroll distance.
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: wrap,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 1,
+        invalidateOnRefresh: true,
+        onUpdate: self => {
+          heroStory.setAttribute('aria-hidden', self.progress > .36 ? 'false' : 'true');
+        }
+      }
+    });
+
+    // Phase 1 — the invitation copy and scroll cue exit to the left first.
+    tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
+    if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
+
+    // Phase 2 — the story types itself in, character by character.
+    tl.to(chars,
+      {opacity: 1, y: 0, duration: 0.05, ease: 'none', stagger: {amount: 0.62}},
+      0.45);
+    tl.to({}, {duration: 0.1}, 1.12);   // brief hold on the finished story
+  });
+}
+
+/* GSAP is only needed once the hero is ready, so the vendor scripts are not in
+   the initial HTML: they load alongside the deferred hero art (after the
+   envelope face and flap have arrived) and initialise the hero animations.
+   The intro handlers above are wired synchronously and never wait on GSAP. */
+let gsapRequested = false;
+function loadGsap(){
+  if (gsapRequested) return; gsapRequested = true;
+  const srcs = ['assets/vendor/gsap.min.js', 'assets/vendor/ScrollTrigger.min.js'];
+  let loaded = 0;
+  srcs.forEach(src => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false;   // execute in insertion order: gsap before ScrollTrigger
+    s.onload = () => { if (++loaded === srcs.length) initGsap(); };
+    document.head.appendChild(s);
+  });
+}
+function initGsap(){
+  heroSway();
+  heroStoryTransition();
+}
 
 /* ═══════ page behaviour ═══════ */
 function startPage(){
