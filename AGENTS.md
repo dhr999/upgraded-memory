@@ -1,7 +1,7 @@
 # AGENTS.md — Engagement Invite Webpage
 
 > A single-file, zero-build, responsive wedding invitation with a two-part envelope intro animation.  
-> **Stack**: vanilla HTML/CSS/JS + GSAP 3 core (vendored locally), Google Fonts, self-contained in `index.html` (~30 KB gzipped).
+> **Stack**: vanilla HTML/CSS/JS + GSAP 3 core & ScrollTrigger (vendored locally), Google Fonts, self-contained in `index.html` (~30 KB gzipped).
 
 ---
 
@@ -20,7 +20,7 @@ npx serve .          # or: python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-No build step, no bundler. The only local library is vendored GSAP core at `assets/vendor/gsap.min.js`. Serve over HTTP for the envelope mask to apply (`file://` blocks the SVG mask-image via CORS).
+No build step, no bundler. The local libraries are vendored GSAP core + ScrollTrigger at `assets/vendor/gsap.min.js` / `assets/vendor/ScrollTrigger.min.js` (lazy-loaded after the intro art). Serve over HTTP for the envelope mask to apply (`file://` blocks the SVG mask-image via CORS).
 
 ---
 
@@ -29,9 +29,10 @@ No build step, no bundler. The only local library is vendored GSAP core at `asse
 ```
 index.html
 ├── <head>
+│   ├── preload envelope-body.svg + envelope-flap.svg (high priority, first paint)
 │   ├── CSS custom properties (colors, fonts, procedural textures)
 │   ├── <style> block — all styles inline (~2 KB gz)
-│   └── Google Fonts preconnect (Della Respira + Great Vibes)
+│   └── Google Fonts preconnect + async stylesheet (media=print onload swap)
 ├── <body class="locked">
 │   ├── <svg> symbol defs (lemon, satin filter, subtle glow filter)
 │   ├── <section class="intro"> — two-part envelope animation
@@ -41,20 +42,25 @@ index.html
 │   │   │   └── <div class="flap">  → <img>                    assets/envelope-flap.svg
 │   │   └── <p class="hint">Tap to open</p>
 │   └── <main class="invite"> — the invitation page
-│       ├── <header class="hero"> — illustrated 2:3 scene stage + overlay pieces, names/date/venue
+│       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 160svh)
+│       │   └── <header class="hero"> — sticky 100lvh illustrated 2:3 scene stage + overlays,
+│       │       ├── .hero-content — names/date/venue (exits left on scroll)
+│       │       └── .hero-story — 4-line story (types in on scroll)
 │       ├── <section class="details"> — date / time / venue cards
 │       ├── <section class="dresscode"> — coastal chic note
 │       ├── <section class="rsvp"> — WhatsApp / email RSVP form
 │       └── <footer> — monogram + note
-├── <script src="assets/vendor/gsap.min.js"> — GSAP 3 core (v3.15.1, ~73 KB / ~28 KB gz)
 └── <script> — all JS inline at end of body
-    ├── CONFIG / TXT objects (single source of truth for copy)
+    ├── CONFIG / TXT objects (single source of truth for copy, incl. story)
     ├── data-bind hydration (declarative text injection)
-    ├── intro sequence (envelope open → hero reveal)
+    ├── intro sequence + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
     ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
+    ├── hero story transition (ScrollTrigger scrub: text exits left → typewriter story, no pin)
     ├── IntersectionObserver scroll-reveal (.rv → .rv.in)
     ├── calendar .ics generator
     └── RSVP form → WhatsApp / mailto deep links
+
+dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendor/ScrollTrigger.min.js
 ```
 
 ---
@@ -262,6 +268,7 @@ function reveal(){
 ```
 - Respects `prefers-reduced-motion` → instant reveal
 - Keyboard accessible (`Enter` / `Space` on `#env`)
+- **Intro-first loading**: `<head>` preloads `envelope-body.svg` + `envelope-flap.svg` at high priority and loads Google Fonts async (`media="print" onload="this.media='all'"`), so the envelope + mantra paint first. Hero art carries `data-src` (no request at parse) with `fetchpriority="low"`; `loadHero()` injects the `src`s and calls `loadGsap()` once the envelope face + flap images have loaded, or immediately when the envelope is tapped. `loadGsap()` appends `gsap.min.js` then `ScrollTrigger.min.js` (`async:false`) and runs `initGsap()` (hero sway + story transition). The intro click handler never waits on GSAP.
 
 ---
 
@@ -274,36 +281,47 @@ overlay pieces placed in CSS, with the bunting and three balloons gently
 swaying via GSAP at independent rhythms.
 All copy lives inside `.hero-stage` over a clear sky pocket; nothing in JS
 draws or measures the art.
+The hero is **CSS-sticky inside `.hero-wrap`** and doubles as a scroll-driven
+two-phase transition: the invitation copy exits left, then a four-line story
+types itself in while the scene and its sway stay pinned.
 
 **Markup**
 ```html
-<header class="hero" id="top">
-  <div class="hero-backdrop" aria-hidden="true"></div>
-  <div class="hero-stage">
-    <div class="hero-art" aria-hidden="true">
-      <img class="scene" src="assets/hero/scene.svg" alt="" draggable="false">
-      <img class="bunting" src="assets/hero/bunting.svg" alt="" draggable="false">
-      <img class="scene scene-front" src="assets/hero/scene.svg" alt="" draggable="false">
-      <img class="balloon balloon-pink" src="assets/hero/balloon-pink.svg" alt="" draggable="false">
-      <img class="balloon balloon-green" src="assets/hero/balloon-sage.svg" alt="" draggable="false">
-      <img class="balloon balloon-blue" src="assets/hero/balloon-blue.svg" alt="" draggable="false">
+<div class="hero-wrap">
+  <header class="hero" id="top">
+    <img class="hero-backdrop" data-src="assets/hero/scene.svg" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
+    <div class="hero-stage">
+      <div class="hero-art" aria-hidden="true">
+        <img class="scene" data-src="assets/hero/scene.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <img class="bunting" data-src="assets/hero/bunting.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <img class="scene scene-front" data-src="assets/hero/scene.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <img class="balloon balloon-pink" data-src="assets/hero/balloon-pink.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <img class="balloon balloon-green" data-src="assets/hero/balloon-sage.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <img class="balloon balloon-blue" data-src="assets/hero/balloon-blue.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+      </div>
+      <div class="hero-content">…eyebrow / names / engaged / divider / when / where…</div>
+      <div class="hero-story" aria-hidden="true">
+        <p class="story-text" data-bind="story" aria-hidden="true"></p>
+        <p class="sr-only" data-bind="story"></p>
+      </div>
     </div>
-    <div class="hero-content">…eyebrow / names / engaged / divider / when / where…</div>
-  </div>
-  <a class="cue" href="#details">Scroll…</a>
-</header>
+    <a class="cue" href="#details">Scroll…</a>
+  </header>
+</div>
 ```
 
 **Layout & responsive**
-- `.hero` — `min-height:100svh`, flex-centered, `overflow:hidden`, `isolation:isolate`, pink fallback `#e7a5bb`. `--sw` / `--sh` define the stage size:
-  - narrower than 2:3 (phones): `--sw:100vw; --sh:100svh` — the stage is the full viewport and `.scene` `object-fit: cover` fills it edge to edge, cropping the art's side margins only (no letterbox bands, no mask fade).
-  - 2:3 and wider (`@media (min-aspect-ratio:2/3)`): `--sh:max(100svh,640px); --sw:calc(var(--sh)*2/3); min-height:var(--sh)`.
-- `.hero-backdrop` — blurred `cover` copy of `scene.svg` (`blur(46px) brightness(1.01) saturate(1.04) scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones.
+- `.hero-wrap` — `height:calc(100vh + 160vh); height:calc(100lvh + 160svh)`. It supplies the scroll distance (160svh) for the sticky hero; there is **no JS pin** and no ScrollTrigger pin-spacer.
+- `.hero` — `position:sticky; top:0; height:var(--sh)` with `--sh:100lvh`; flex-centered, `overflow:hidden`, `isolation:isolate`, pink fallback `#e7a5bb`. Sizing to `100lvh` (large viewport, toolbars hidden) means when mobile browser bars slide away mid-scroll the already-tall hero covers the taller viewport — no white gap at the bottom and no layout jump. `--sw` / `--sh` define the stage size:
+  - narrower than 2:3 (phones): `--sw:100vw; --sh:100lvh` — the stage is the full viewport and `.scene` `object-fit: cover` fills it edge to edge, cropping the art's side margins only (no letterbox bands, no mask fade).
+  - 2:3 and wider (`@media (min-aspect-ratio:2/3)`): `--sh:max(100lvh,640px); --sw:calc(var(--sh)*2/3)`.
+- `.hero-backdrop` — an `<img>` (not a CSS background) holding a blurred `cover` copy of `scene.svg` (`object-fit:cover; filter:blur(46px) brightness(1.01) saturate(1.04); transform:scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones. Being an `<img data-src>` lets it load lazily with the rest of the hero art.
 - `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
 - `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
-- `.hero-content` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%`, centered column.
-- `.cue` — absolute sibling of `.hero-stage` inside `.hero`; translucent cream pill (`rgba(255,247,240,.74)` + backdrop blur) with `nudge` animation.
+- `.hero-content` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%`, centered column. GSAP treats the CSS centering as `xPercent:-50` and exits to `xPercent:-170` (fully past the left edge).
+- `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(1.1rem,2.2cqw,1.5rem)/1.7`; `.story-line` blocks preserve the four hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
+- `.cue` — absolute sibling of `.hero-stage` inside `.hero`; translucent cream pill (`rgba(255,247,240,.74)` + backdrop blur) with `nudge` animation. `bottom:calc(10px + 100lvh - 100dvh)` keeps it 10px above the *visible* viewport bottom while the hero itself spans `100lvh` (toolbar visible or hidden).
 
 **Overlay placement (locked in % of the 2:3 stage)**
 
@@ -325,9 +343,7 @@ placement guide only. The bunting was raised from `8.1%` to `6.4%` and then to `
 tuck cleanly behind the arch wall and the panels clear the hero copy.
 
 **Hero sway (GSAP: bunting + balloons)**
-- GSAP 3.15.1 core is vendored at `assets/vendor/gsap.min.js` and loaded via
-  `<script src="assets/vendor/gsap.min.js"></script>` immediately before the
-  inline script. No CDN, no build step.
+- GSAP 3.15.1 core + ScrollTrigger are vendored at `assets/vendor/gsap.min.js` (~73 KB) and `assets/vendor/ScrollTrigger.min.js` (~45 KB). No CDN, no build step. Neither is in the initial HTML: `loadHero()` calls `loadGsap()`, which injects both `<script>`s (`async:false`, gsap first) after the intro art loads (or when the envelope is tapped) and then runs `initGsap()`.
 - The three balloon `<img>`s carry a shared `.balloon` class; `.hero-art
   .balloon{transform-origin:50% 10%}` pivots each near its crown so the basket
   swings below. The bunting's `transform-origin: 50% 5%` pivots it at its top
@@ -346,12 +362,43 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   | `.balloon-green` | ±3.8° | 2.8s | .6s | ±2.0% | 2.0s | .1s |
   | `.balloon-blue` | ±3.0° | 3.8s | .2s | ±1.8% | 2.6s | .8s |
 
-- The tweens start on load (the hero is painted behind the intro) and are
-  wrapped in `if (!window.gsap) return;` plus
+- The tweens start when GSAP loads (the hero is painted behind the intro) and
+  are wrapped in `if (!window.gsap) return;` plus
   `gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', …)`: with
   reduced motion no tweens are created and everything stays at its static CSS
   position; if the preference changes, matchMedia reverts the inline transforms
   automatically.
+
+**Hero story scroll transition (GSAP: ScrollTrigger)**
+- Four story lines live in `CONFIG.story` (newline-separated) and are bound to
+  `.story-text` (and its `.sr-only` twin) via `data-bind="story"`.
+- `heroStoryTransition()` (inside `initGsap()`, under
+  `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`) splits the
+  text into `.story-line` → `.story-word` → `.ch` spans (176 chars currently).
+  Do not split raw characters directly: newlines/words must stay grouped so
+  the four lines and natural word wrapping survive.
+- Initial state: `gsap.set(heroStory, {opacity:1})` reveals the pre-built
+  story container (its characters are separately hidden), then
+  `gsap.set(chars, {opacity:0, y:9})`. Use `gsap.set` + `tl.to(chars, …)` —
+  a staggered `fromTo` only renders the first target's start state
+  immediately and leaves the rest visible.
+- Timeline `tl` is scrubbed by ScrollTrigger on `.hero-wrap`
+  (`start:'top top'`, `end:'bottom bottom'`, `scrub:1`,
+  `invalidateOnRefresh:true`) with **no `pin`** — `.hero` is CSS-sticky, so
+  browser toolbars changing viewport height can never expose a gap:
+  - `0 → 0.4`: `.hero-content` exits left (`xPercent:-170`, `opacity:0`,
+    `ease:'power1.in'`) and `.cue` fades (`autoAlpha:0`, at `0.08`).
+  - `0.45 → ~1.12`: characters type in (`opacity:1, y:0, duration:.05,
+    stagger:{amount:.62}` — 176 chars over ~0.62 timeline units).
+  - `1.12 → 1.22`: brief hold on the finished story before the wrapper releases.
+- `scrollTrigger.onUpdate` toggles `aria-hidden` on `.hero-story` at progress
+  `> .36` (after the hero copy has exited, before typing starts) so screen
+  readers get the full `.sr-only` story only when it is on screen.
+- Reversing scroll restores the hero copy and hides the story; everything is
+  timeline-driven, so there is no one-shot cleanup.
+- `prefers-reduced-motion: reduce`: CSS sets `.hero-wrap{height:auto}` and
+  `.hero{position:relative}` (no dead sticky scroll), matchMedia creates no
+  timeline, `.hero-story` stays hidden and the normal hero invitation remains.
 
 **Hero palette & legibility**: eyebrow/when `#143f63`, names `--navy` with
 subtle cream text-shadow, `&` `#23608f`, divider `#c07c50`, engaged/where
@@ -404,7 +451,11 @@ const CONFIG = {
   rsvpEmail: "you@example.com",
   whatsapp: "",                        // e.g. "447700900123" (no +)
   dressTitle: "Coastal chic",
-  dressText: "Think linen, silk and sea breezes — heritage plum, dusty rose and a touch of saffron…"
+  dressText: "Think linen, silk and sea breezes — heritage plum, dusty rose and a touch of saffron…",
+  story: `In Vadodara, our paths remained apart,
+Till fate brought two wandering hearts to the UK.
+One Sunday, at eleven, began a story written in the stars.
+And little did we know, that moment held a universe yet to unfold.`
 };
 
 const TXT = {
@@ -421,7 +472,8 @@ const TXT = {
   place: CONFIG.place,
   rsvpBy: CONFIG.rsvpBy,
   dressTitle: CONFIG.dressTitle,
-  dressText: CONFIG.dressText
+  dressText: CONFIG.dressText,
+  story: CONFIG.story
 };
 ```
 
@@ -440,13 +492,15 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans` (now Della Respira for serif/sans, Great Vibes for names only).
 3. **Colors** → edit `:root` custom properties.
 4. **Envelope artwork** → replace `assets/envelope-body.svg` / `assets/envelope-flap.svg` (keep the 2:1 `1774×887` viewBox and the flat flap edge at 3.44%). The `.bg` still crops `assets/envelope-body.webp`; re-check it if the petals move.
-5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`.
+5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`. If the SVG embeds its raster as both `href` and `xlink:href`, keep only `href` — `scene.svg` was halved from ~6 MB to ~3 MB by dropping the duplicate data URI; a duplicate doubles the download for no benefit in modern browsers.
+6. **Hero story** → edit `CONFIG.story` (one line per hard line break; keep `TXT.story = CONFIG.story`). `.story-text` and `.sr-only` both use `data-bind="story"` and are re-split into lines/words/chars on load. No markup changes needed.
 
 ---
 
 ## Accessibility & Motion
 
-- `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block.
+- `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story timeline is not created (normal hero copy stays visible, story stays hidden).
+- Hero story: `.hero-story` is `aria-hidden="true"` until ScrollTrigger progress passes `.36`, then toggled `false`; `.story-text` (the split spans) is `aria-hidden="true"` and a `.sr-only` plain-text copy carries the story for screen readers.
 - Semantic HTML: `<section aria-label>`, `<button role="button" tabindex="0">`, `aria-label` on interactive elements.
 - Focus styles preserved (`outline:none` only with custom `:focus-visible` equivalent via `-webkit-tap-highlight-color`).
 - Color contrast: all text on backgrounds meets WCAG AA (plum on parchment/cream, cream on plum).
@@ -456,11 +510,12 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 ## Performance Notes
 
 - **Single HTML file** (~30 KB gz) — no JS/CSS bundles, no framework.
-- **Fonts**: `preconnect` + `display=swap`; only two families.
-- **Images**: two self-contained SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~6 MB) plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed.
+- **Fonts**: `preconnect` + async stylesheet (`media="print" onload="this.media='all'"`, `<noscript>` fallback) + `display=swap`; only two families. The external CSS no longer blocks first paint / CSS image discovery.
+- **Intro-first network priority**: `<link rel="preload" as="image" fetchpriority="high">` for `envelope-body.svg` + `envelope-flap.svg`; the `.bg` `envelope-body.webp` is a normal CSS background. Hero art is in `data-src` (no request at parse) with `fetchpriority="low"`, and `loadHero()` only injects `src`s once the envelope face + flap have loaded (or on tap). `gsap.min.js` + `ScrollTrigger.min.js` are injected by `loadGsap()` at the same point (not in initial HTML). Result: the envelope's ~390 KB (body 180 KB + flap 122 KB + webp 88 KB) no longer competes with ~9 MB of hero art + scripts; under a 250 KB/s / 150 ms throttle the face completes ~2 s instead of ~4.6 s, and on normal connections the hero art loads right after in time for the envelope opening.
+- **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI) plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.hero-backdrop`, `.scene` and `.scene-front` share the same `scene.svg` URL so the browser dedupes the request.
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
-- **No CDN / no analytics**: GSAP 3 core is vendored locally at `assets/vendor/gsap.min.js` (~73 KB raw, ~28 KB gz); no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
-- **First paint**: Hero scene image + blurred CSS backdrop + text; no canvas or JS-generated art. On load only `.rv` scroll-reveal, the intro sequence, and eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent) run.
+- **No CDN / no analytics**: GSAP 3 core (~73 KB raw, ~28 KB gz) and ScrollTrigger (~45 KB raw) are vendored locally at `assets/vendor/`; no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
+- **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-scrubbed story timeline (no pin, compositor-friendly sticky hero).
 
 ---
 
@@ -470,13 +525,16 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 |---------|---------|
 | CSS custom properties | Chrome 49 / FF 31 / Safari 9.1 / Edge 16 |
 | `aspect-ratio` | Chrome 88 / FF 89 / Safari 15 / Edge 88 |
-| `100svh` / `dvh` | Chrome 108 / FF 101 / Safari 15.4 / Edge 108 |
+| `100svh` / `lvh` / `dvh` | Chrome 108 / FF 101 / Safari 15.4 / Edge 108 |
+| `position: sticky` | Chrome 56 / FF 32 / Safari 13.1 / Edge 16 |
+| `overflow-x: clip` | Chrome 90 / FF 81 / Safari 16 / Edge 90 (falls back to root `overflow-x:hidden` clip) |
+| `loading`/priority hints (`fetchpriority`) | Progressive enhancement (Chrome 101+ / FF 132+ / Safari 17.2+); ignored elsewhere |
 | `prefers-reduced-motion` | Chrome 74 / FF 63 / Safari 10.1 / Edge 79 |
 | WebP (alpha) | All modern (2018+) |
 | SVG in `<img>` + embedded WebP | All modern (2018+) |
 | `IntersectionObserver` | Chrome 51 / FF 55 / Safari 12.1 / Edge 16 |
 
-Graceful degradation: on older browsers the envelope still works (fallback to `100vh`), animations run, content is readable.
+Graceful degradation: on older browsers the envelope still works (viewport-unit fallbacks), animations run, content is readable. Without JS the intro (`body.locked`) cannot be opened — unchanged from before.
 
 ---
 
@@ -496,7 +554,8 @@ upgraded-memory/
 │   │   ├── flower-bud.svg / flower-single.svg / flower-spray.svg  # reserved for animation
 │   │   └── petal-1.svg / petal-2.svg / petal-3.svg                # reserved for animation
 │   └── vendor/
-│       └── gsap.min.js      # GSAP 3.15.1 core (balloon sway)
+│       ├── gsap.min.js           # GSAP 3.15.1 core (sway + story)
+│       └── ScrollTrigger.min.js  # GSAP ScrollTrigger 3.15.1 (no pin; story scrub)
 └── AGENTS.md           # this file
 ```
 
@@ -513,7 +572,9 @@ upgraded-memory/
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
 | Swap hero art | Replace `assets/hero/*.svg`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour |
 | Adjust hero sway | Edit the `sway` array in `index.html` (`[selector, angle°, duration, delay, bob %, bobDuration, bobDelay]`; first row is the bunting) |
-| Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, and the `.intro.leave` fade |
+| Adjust hero story copy | Edit `CONFIG.story` (newlines = hard lines); re-check line wrapping on narrow stages |
+| Adjust story scroll pacing | Edit the `heroStoryTransition()` timeline positions/durations (`0.4` exit, `0.45` typing start, `stagger.amount .62`, hold at `1.12`) or `.hero-wrap` height (`160svh` scroll distance) |
+| Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, and the story timeline |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
 ---
@@ -522,12 +583,15 @@ upgraded-memory/
 
 1. **Don't minify the HTML** — the inline SVG data URLs in `:root` are fragile to whitespace changes. If you must minify, use a tool that preserves data URLs intact.
 2. **Hero overlays are stage-relative** — `.hero-art .*` rules use `%` of `.hero-stage`, so they stay inside the frame in both modes (poster stage 2:3; phone stage = full viewport). The scene itself uses `object-fit:cover`, so on tall phones its side margins crop further; if the composition moves, re-check both overlay % and the `cover` crop. `.hero-backdrop` is a blurred copy of the same file (now `scene.svg`): loading it once is enough (browser cache), do not add a second asset.
-3. **`body.locked`** prevents scroll during intro; removed in `reveal()`. Don't add global `overflow:hidden` elsewhere.
+3. **`body.locked`** prevents scroll during intro; removed in `reveal()`. Don't add global `overflow:hidden` elsewhere. `html` carries `overflow-x:hidden` and `body` uses `overflow-x:clip` (not `hidden`) — a `hidden` body would become a scroll container and break the hero's `position:sticky`.
 4. **Envelope size** controlled by `--u`, `--flapw`, `--bodyw` and the `--z` zoom in the `.intro` rule — `--z` sets how far the envelope is scaled up (it must stay in sync with the face's bottom edge reaching `100svh`).
-5. **No build pipeline** — edits to `index.html` are live immediately. Commit the file directly.
+5. **No build pipeline** — edits to `index.html` are live immediately (no git writes unless asked).
 6. **Hero cutouts are keyed from JPEGs** — their edges have no authored alpha; keep transformations/animations that reveal them over dark/colored backgrounds in mind, and swap in true-alpha source files when available.
 7. **GSAP owns overlay transforms** — don't add a CSS `transform` to `.balloon*` or `.bunting` placement rules (use `left/top/width`); the bunting is centered by `left: 9%` with `width: 82%`. Pivot the sway via `transform-origin` in CSS. If you animate another element that has its own CSS transform, either move the offset into layout (preferred) or let GSAP account for it via `xPercent`/`yPercent` — never mix GSAP tweens with a CSS transform on the same element.
 8. **Bunting ends hide behind `.scene-front`** — the foreground scene copy and its mask are the layering mechanism; keep it *after* `.bunting` and *before* the balloons in DOM order. Don't remove the `scene` class from `.scene-front` (it supplies positioning and `object-fit:cover`), and keep the mask's 1024×1536 frame matched to `scene.svg` so `mask-size:cover` tracks the scene crop.
+9. **Never add `pin:true` to the story ScrollTrigger** — JS pinning writes an inline `position:fixed` height measured from the initial toolbar-visible viewport; when mobile browser bars hide the viewport grows and exposes a white gap under the hero. The sticky `.hero-wrap` + `100lvh` solution is deliberate. If you edit `.hero-wrap` height, keep it `calc(100lvh + <scroll distance>)` so the hero always covers the expanded viewport.
+10. **Hero art uses `data-src`, not `src`** — `loadHero()` in the intro IIFE swaps in the `src`s and calls `loadGsap()` once the envelope face + flap load (or on tap). If you add a new hero image, give it `data-src` + `fetchpriority="low"` (otherwise it reloads the initial-load contention that delayed the mantra). Vendor GSAP/ScrollTrigger scripts are injected by `loadGsap()` with `async:false`; keep gsap first.
+11. **Staggered from/fromTo in a timeline** only renders the first target's starting values immediately — set hidden character states with `gsap.set(chars, …)` before `tl.to(chars, …)` or every character after the first stays visible at scroll 0.
 
 ---
 
