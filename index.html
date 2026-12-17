@@ -40,7 +40,7 @@ button{font:inherit;cursor:pointer}
   cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
 
 /* the envelope face slides down as the flap opens */
-.slide{position:absolute;inset:0;transition:transform 2.8s cubic-bezier(.5,.02,.2,1)}
+.slide{position:absolute;inset:0;transition:transform 2.8s cubic-bezier(.5,.02,.2,1);will-change:transform}
 .intro.open .slide{transform:translateY(100%)}
 .intro.leave{opacity:0;pointer-events:none;transition:opacity 1.6s ease}
 
@@ -48,29 +48,71 @@ button{font:inherit;cursor:pointer}
    The crop is fixed at 8x and positioned away from the body's border and text,
    so it covers any viewport without seams. It covers the closed envelope only:
    as the envelope opens it fades away, so the hero shows through the gap. */
-.bg{position:absolute;inset:-12px;overflow:hidden;background:var(--plum-deep) url(assets/envelope-body.webp) no-repeat;
-  background-size:800% auto;background-position:20% 45%;
+.bg{position:absolute;inset:-12px;overflow:hidden;background:#170406 url(assets/envelope-body.webp) no-repeat;
+  background-size:800% auto;background-position:20% 45%;will-change:opacity;
   filter:blur(1.6px) brightness(.9) saturate(1.04)}
 .intro.open .bg{opacity:0;transition:opacity .5s ease .1s}
 
 /* the envelope face: body SVG at reference scale, its mouth curving over the flap tip.
-   Solid paper by default; the feather that blends its bottom and sides into the petal
-   field only applies while the envelope is shut (body:not(.opened)). Once the page is
-   behind it that feather would read as a see-through card. */
+   Two stacked copies of the same face:
+   - the bottom copy is solid (mouth trim only, below) and hidden while shut
+     (opacity 0), so it cannot cancel the feather;
+   - the top copy (.feather) carries the bottom/side feather that blends the
+     shut envelope into the petal field, and fades out on open.
+   At the tap the solid copy snaps to opacity 1 while the feathered copy fades
+   out; both are compositor-only, with the solid copy already covering the
+   fading feather pixel-for-pixel, so the paper stays solid over the bright hero
+   while the face slides. Swapping or transitioning a mask on the sliding layer
+   forces a re-raster of a ~4000px-wide layer in the same frame the slide starts,
+   which is what made the face snap before it moved. */
 .env-body{position:absolute;left:50%;top:calc(var(--z)*9.3svh - var(--bodyw)*.01595);
-  width:var(--bodyw);height:auto;transform:translateX(-50%)}
-body:not(.opened) .env-body{
+  width:var(--bodyw);height:auto;transform:translateX(-50%);will-change:transform;
+  /* trim the bright rim off the face's mouth with its own alpha, shifted down
+     eight art units. The rim is baked into the card edge, so without this it
+     draws a second arc under the flap's V. Keeping the trim through the open
+     stops the seam popping back on the tap.
+     The mask source is this SVG itself: its embedded petal alpha is clean,
+     while the standalone envelope-body.webp alpha still carries the old raster
+     mantra bed and would mottle the vector ink if used here.
+     This solid copy is hidden while the envelope is shut: it sits under the
+     feathered copy, so leaving it visible would cancel the feather and expose
+     the card's baked bottom rim / edge as a hard horizontal line over .bg.
+     Opacity is compositor-only, so flipping it to 1 at the tap (while the
+     feathered copy fades out) keeps the paper solid over the hero through the
+     slide without re-rasterising either layer. */
+  opacity:0;
+  -webkit-mask-image:url(assets/envelope-body.svg);
+  -webkit-mask-size:100% auto;
+  -webkit-mask-position:0 calc(var(--bodyw)*.00451);
+  -webkit-mask-repeat:no-repeat;
+  mask-image:url(assets/envelope-body.svg);
+  mask-size:100% auto;
+  mask-position:0 calc(var(--bodyw)*.00451);
+  mask-repeat:no-repeat}
+body.opened .env-body{opacity:1}
+.env-body.feather{
+  opacity:1;
   -webkit-mask-image:linear-gradient(to bottom,#000 0 62%,transparent 100%),
-    linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%);
+    linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%),
+    url(assets/envelope-body.svg);
+  -webkit-mask-size:100% 100%,100% 100%,100% auto;
+  -webkit-mask-position:0 0,0 0,0 calc(var(--bodyw)*.00451);
+  -webkit-mask-repeat:no-repeat;
   -webkit-mask-composite:source-in;
   mask-image:linear-gradient(to bottom,#000 0 62%,transparent 100%),
-    linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%);
-  mask-composite:intersect}
+    linear-gradient(to right,transparent 0,#000 18%,#000 82%,transparent 100%),
+    url(assets/envelope-body.svg);
+  mask-size:100% 100%,100% 100%,100% auto;
+  mask-position:0 0,0 0,0 calc(var(--bodyw)*.00451);
+  mask-repeat:no-repeat;
+  mask-composite:intersect;
+  transition:opacity .5s ease .1s;will-change:opacity}
+body.opened .env-body.feather{opacity:0}
 
 /* the flap: its flat top edge sits on the screen top and pivots there */
 .flap{position:absolute;left:50%;top:calc(var(--flapw)*-.01722 - 1px);
   width:var(--flapw);transform:translateX(-50%);z-index:3;transform-style:preserve-3d}
-.flap img{display:block;width:100%;height:auto;transform-origin:50% 3.44%;
+.flap img{display:block;width:100%;height:auto;transform-origin:50% 3.44%;will-change:transform;
   -webkit-backface-visibility:hidden;backface-visibility:hidden;
   transition:transform 2.2s cubic-bezier(.5,.05,.3,1) .2s}
 .intro.open .flap img{transform:rotateX(180deg)}
@@ -83,43 +125,76 @@ body:not(.opened) .env-body{
 @keyframes pulse{50%{opacity:.35}}
 
 /* ───────────── INVITE ───────────── */
-.invite{opacity:0;visibility:hidden}
-body.opened .invite{opacity:1;visibility:visible}
+/* no visibility flip at the tap: the invite is painted (opacity 0, inert) from
+   load, so becoming visible at open is a composite, not a first raster */
+.invite{opacity:0;pointer-events:none}
+body.opened .invite{opacity:1;pointer-events:auto}
 .rv{opacity:0;transform:translateY(22px);transition:opacity 1s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
 .rv.in{opacity:1;transform:none}
 
-.hero{position:relative;min-height:100svh;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;
-  padding:clamp(44px,9vh,96px) 22px 0;
-  background:linear-gradient(180deg,#E7C8C0 0%,#F2DFD5 32%,#F3E9D8 60%,#EBD2B4 74%)}
-.sun{position:absolute;right:13%;top:36%;width:clamp(70px,11vw,120px);aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle,#FFF6E2 0%,#F2C97F 55%,rgba(217,154,66,0) 72%);box-shadow:0 0 90px 30px rgba(217,154,66,.38)}
-.cloud{position:absolute;height:26px;border-radius:30px;background:rgba(255,249,238,.82);filter:blur(1px);animation:drift2 60s linear infinite}
-.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
-.cloud::before{width:44%;height:200%;left:14%;bottom:30%}
-.cloud::after{width:32%;height:150%;right:14%;bottom:30%}
-@keyframes drift2{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
-.gull{position:absolute;width:26px;fill:none;stroke:#84464F;stroke-width:2;stroke-linecap:round;animation:glide 7s ease-in-out infinite}
-@keyframes glide{50%{transform:translate(14px,-8px)}}
-.hero-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
-.eyebrow{font:500 clamp(.68rem,1.6vw,.82rem)/1.6 var(--sans);letter-spacing:.36em;text-transform:uppercase;color:var(--rose-deep)}
-.names{font:400 clamp(3.4rem,14vw,8rem)/1.05 var(--script);color:var(--plum);margin:.1em 0 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .22em}
-.names i{font:italic 400 .55em var(--serif);color:var(--rose)}
-.engaged{font:italic 500 clamp(1.5rem,4.4vw,2.4rem)/1.2 var(--serif);color:var(--ink);margin-top:.15em}
-.divider{display:flex;align-items:center;gap:14px;margin:18px 0 14px;color:var(--rose)}
-.divider::before,.divider::after{content:"";width:clamp(40px,12vw,90px);height:1px;background:linear-gradient(90deg,transparent,var(--rose))}
+/* ───────────── HERO SCENE ───────────── */
+/* 2:3 illustrated plate (1024×1536) with overlay pieces (bunting, balloons)
+   placed in % of the stage so the arrangement stays locked to the art.
+   Narrower than 2:3 (phones): the stage is the full viewport, the plate
+   covers it (cropping the side margins) so the scene fills the whole screen
+   with no letterbox bands.
+   2:3 and wider: the plate fills the viewport height, centered, with a
+   blurred copy of itself filling the sides. */
+.hero{position:relative;min-height:100svh;overflow:hidden;isolation:isolate;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  background:#e7a5bb;--sw:100vw;--sh:100svh}
+@media (min-aspect-ratio:2/3){
+  .hero{--sh:max(100svh,640px);--sw:calc(var(--sh)*2/3);min-height:var(--sh)}
+}
+.hero-backdrop{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:#e7a5bb url(assets/hero/scene.svg) center/cover no-repeat;
+  filter:blur(46px) brightness(1.01) saturate(1.04);transform:scale(1.24)}
+.hero-stage{position:relative;z-index:1;flex:none;width:var(--sw);height:var(--sh);container-type:size}
+.hero-art{position:absolute;inset:0}
+.hero-art img{position:absolute;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.hero-art .scene{inset:0;width:100%;height:100%;object-fit:cover}
+/* foreground copy of the plate, masked to the top arch wall (same 2:3 frame;
+   mask-size:cover mirrors the scene's object-fit:cover) so the bunting ends
+   tuck behind the wall instead of drawing over it. Mask pixels duplicate the
+   scene, so its edge is invisible where it reaches into the sky. */
+.hero-art .scene-front{
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1024'%20height%3D'1536'%20viewBox%3D'0%200%201024%201536'%3E%3Cpath%20fill%3D'%23fff'%20d%3D'M0%200H360V90L352%2093L344%2097L336%20104L328%20112L320%20121L312%20125L304%20123L296%20120L288%20114L280%20112L272%20111L264%20112L256%20111L248%20114L240%20119L232%20123L224%20128L216%20138L208%20147L200%20159L192%20160L184%20156L176%20153L168%20151L160%20152L152%20153L144%20157L136%20162L128%20166L120%20177L112%20187L104%20204L96%20204L88%20203L80%20206L72%20210L64%20213L56%20225L48%20264L40%20345L32%20381L24%20401L16%20392L8%20361L0%20372ZM672%200H1024V430L1016%20366L1008%20418L1000%20418L992%20368L984%20333L976%20329L968%20225L960%20217L952%20211L944%20207L936%20205L928%20204L920%20204L912%20189L904%20177L896%20168L888%20162L880%20157L872%20155L864%20152L856%20151L848%20152L840%20154L832%20158L824%20159L816%20152L808%20140L800%20131L792%20124L784%20120L776%20116L768%20113L760%20111L752%20112L744%20112L736%20115L728%20117L720%20122L712%20126L704%20124L696%20115L688%20106L680%2099L672%2096Z'%2F%3E%3C%2Fsvg%3E");
+  -webkit-mask-size:cover;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat;
+  mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1024'%20height%3D'1536'%20viewBox%3D'0%200%201024%201536'%3E%3Cpath%20fill%3D'%23fff'%20d%3D'M0%200H360V90L352%2093L344%2097L336%20104L328%20112L320%20121L312%20125L304%20123L296%20120L288%20114L280%20112L272%20111L264%20112L256%20111L248%20114L240%20119L232%20123L224%20128L216%20138L208%20147L200%20159L192%20160L184%20156L176%20153L168%20151L160%20152L152%20153L144%20157L136%20162L128%20166L120%20177L112%20187L104%20204L96%20204L88%20203L80%20206L72%20210L64%20213L56%20225L48%20264L40%20345L32%20381L24%20401L16%20392L8%20361L0%20372ZM672%200H1024V430L1016%20366L1008%20418L1000%20418L992%20368L984%20333L976%20329L968%20225L960%20217L952%20211L944%20207L936%20205L928%20204L920%20204L912%20189L904%20177L896%20168L888%20162L880%20157L872%20155L864%20152L856%20151L848%20152L840%20154L832%20158L824%20159L816%20152L808%20140L800%20131L792%20124L784%20120L776%20116L768%20113L760%20111L752%20112L744%20112L736%20115L728%20117L720%20122L712%20126L704%20124L696%20115L688%20106L680%2099L672%2096Z'%2F%3E%3C%2Fsvg%3E");
+  mask-size:cover;mask-position:center;mask-repeat:no-repeat}
+.hero-art .bunting{left:9%;top:5.5%;width:82%;transform-origin:50% 5%;will-change:transform}
+.hero-art .balloon{transform-origin:50% 10%;will-change:transform}
+.hero-art .balloon-pink{left:2.8%;top:23.6%;width:14.4%}
+.hero-art .balloon-green{left:18.6%;top:31.4%;width:6.4%}
+.hero-art .balloon-blue{left:85.4%;top:25.3%;width:9.7%}
+.hero-content{position:absolute;z-index:2;left:50%;top:33.2%;transform:translateX(-50%);
+  width:90%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.eyebrow{font:500 clamp(.66rem,1.28cqw,.82rem)/1.6 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#143f63}
+.names{font:400 clamp(3rem,12.2cqw,8rem)/1.05 var(--script);color:var(--navy);margin:.08em 0 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
+  text-shadow:0 1px 0 rgba(255,244,236,.4)}
+.names i{font:italic 400 .55em var(--serif);color:#23608f}
+.engaged{font:italic 500 clamp(1.35rem,3.7cqw,2.4rem)/1.2 var(--serif);color:var(--ink);margin-top:.12em}
+.divider{display:flex;align-items:center;gap:14px;margin:clamp(10px,1.7cqw,18px) 0 clamp(8px,1.3cqw,14px);color:#c07c50}
+.divider::before,.divider::after{content:"";width:clamp(36px,8.5cqw,90px);height:1px;background:linear-gradient(90deg,transparent,currentColor)}
 .divider::after{transform:scaleX(-1)}
-.divider svg{width:26px;height:26px}
-.when{font:500 clamp(.8rem,2vw,1rem)/1.7 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--plum)}
-.where{font:italic 400 clamp(1.05rem,2.6vw,1.3rem) var(--serif);color:var(--ink);margin-top:2px}
-.coast{position:absolute;left:0;bottom:-1px;width:100%;height:54svh;z-index:1;display:block}
-.drift{animation:drift linear infinite}
-@keyframes drift{to{transform:translateX(var(--s))}}
-.bob{animation:bob 4.5s ease-in-out infinite;transform-origin:0 8px}
-@keyframes bob{0%,100%{transform:rotate(-1.8deg) translateY(0)}50%{transform:rotate(1.8deg) translateY(3px)}}
-.cue{position:absolute;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);text-decoration:none;color:var(--plum);
-  font:500 .66rem var(--sans);letter-spacing:.34em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:2px}
+.divider svg{width:clamp(20px,2.5cqw,26px);height:auto;aspect-ratio:1}
+.when{font:500 clamp(.72rem,1.55cqw,.98rem)/1.7 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#143f63}
+.where{font:italic 400 clamp(1rem,2.05cqw,1.3rem) var(--serif);color:var(--ink);margin-top:2px}
+.cue{position:absolute;z-index:3;left:50%;bottom:10px;transform:translateX(-50%);text-decoration:none;color:var(--navy);
+  font:500 .66rem var(--sans);letter-spacing:.34em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 14px 5px 19px;border-radius:999px;background:rgba(255,247,240,.74);box-shadow:0 4px 14px -8px rgba(60,20,40,.5);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .cue svg{width:16px;height:16px;animation:nudge 1.8s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateY(4px)}}
+/* narrow stages (phones, small posters): keep the text clear of the balloons */
+@container (max-width:520px){
+  .eyebrow{font-size:.6rem;letter-spacing:.14em}
+  .names{font-size:clamp(2.8rem,12.2cqw,8rem)}
+  .engaged{margin-top:.08em}
+  .divider{gap:10px;margin:6px 0 5px}
+  .when{letter-spacing:.16em}
+  .where{margin-top:0}
+}
 
 section.block{position:relative;padding:clamp(64px,10vw,110px) 22px;text-align:center;overflow:hidden}
 section.block::before{content:"";position:absolute;inset:0;background:var(--tile);opacity:.04;pointer-events:none}
@@ -160,7 +235,6 @@ footer{padding:60px 22px 70px;text-align:center;background:linear-gradient(180de
 footer p{font:italic 400 1.2rem var(--serif);margin-top:10px}
 footer svg{width:30px;height:30px;margin-top:14px}
 
-@media (max-width:520px){.sun{right:6%;top:41%;width:84px}}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
@@ -194,6 +268,7 @@ footer svg{width:30px;height:30px;margin-top:14px}
   <div class="env" id="env" role="button" tabindex="0" aria-label="Tap to open your invitation">
     <div class="slide">
       <img class="env-body" src="assets/envelope-body.svg" alt="" draggable="false">
+      <img class="env-body feather" src="assets/envelope-body.svg" alt="" draggable="false" aria-hidden="true">
     </div>
     <div class="flap" aria-hidden="true"><img src="assets/envelope-flap.svg" alt="" draggable="false"></div>
   </div>
@@ -202,50 +277,29 @@ footer svg{width:30px;height:30px;margin-top:14px}
 
 
 <!-- ═════════ INVITE ═════════ -->
-<main class="invite" id="invite">
+<main class="invite" id="invite" inert>
 
   <header class="hero" id="top">
-    <div class="sun"></div>
-    <div class="cloud" style="top:40%;width:120px;animation-duration:70s;animation-delay:-20s"></div>
-    <div class="cloud" style="top:47%;width:90px;animation-duration:90s;animation-delay:-60s;opacity:.7"></div>
-    <svg class="gull" viewBox="0 0 26 12" style="left:16%;top:43%"><path d="M1 8Q7 0 13 7Q19 0 25 8"/></svg>
-    <svg class="gull" viewBox="0 0 26 12" style="left:25%;top:47%;width:18px;animation-delay:-3s"><path d="M1 8Q7 0 13 7Q19 0 25 8"/></svg>
+    <div class="hero-backdrop" aria-hidden="true"></div>
+    <div class="hero-stage">
+      <div class="hero-art" aria-hidden="true">
+        <img class="scene" src="assets/hero/scene.svg" alt="" draggable="false">
+        <img class="bunting" src="assets/hero/bunting.svg" alt="" draggable="false">
+        <img class="scene scene-front" src="assets/hero/scene.svg" alt="" draggable="false">
+        <img class="balloon balloon-pink" src="assets/hero/balloon-pink.svg" alt="" draggable="false">
+        <img class="balloon balloon-green" src="assets/hero/balloon-sage.svg" alt="" draggable="false">
+        <img class="balloon balloon-blue" src="assets/hero/balloon-blue.svg" alt="" draggable="false">
+      </div>
 
-    <div class="hero-content">
-      <p class="eyebrow rv" data-d=".1" data-bind="host"></p>
-      <h1 class="names rv" data-d=".3"><span data-bind="nameA"></span><i>&amp;</i><span data-bind="nameB"></span></h1>
-      <p class="engaged rv" data-d=".5">are engaged!</p>
-      <div class="divider rv" data-d=".6"><svg aria-hidden="true"><use href="#lemon"/></svg></div>
-      <p class="when rv" data-d=".7"><span data-bind="dateShort"></span> · <span data-bind="time"></span></p>
-      <p class="where rv" data-d=".8" data-bind="place"></p>
+      <div class="hero-content">
+        <p class="eyebrow rv" data-d=".1" data-bind="host"></p>
+        <h1 class="names rv" data-d=".3"><span data-bind="nameA"></span><i>&amp;</i><span data-bind="nameB"></span></h1>
+        <p class="engaged rv" data-d=".5">are engaged!</p>
+        <div class="divider rv" data-d=".6"><svg aria-hidden="true"><use href="#lemon"/></svg></div>
+        <p class="when rv" data-d=".7"><span data-bind="dateShort"></span> · <span data-bind="time"></span></p>
+        <p class="where rv" data-d=".8" data-bind="place"></p>
+      </div>
     </div>
-
-    <svg class="coast" id="coast" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="gFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3AFAA"/><stop offset="1" stop-color="#EFE0D6"/></linearGradient>
-        <linearGradient id="gHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFD9BC"/><stop offset="1" stop-color="#D3AF84"/></linearGradient>
-        <linearGradient id="gSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDB9B1"/><stop offset=".5" stop-color="#A65F68"/><stop offset="1" stop-color="#54283F"/></linearGradient>
-        <clipPath id="clipR"><path id="clipRp"/></clipPath>
-        <clipPath id="clipL"><path id="clipLp"/></clipPath>
-      </defs>
-      <path id="far" fill="url(#gFar)"/>
-      <path id="hillLp" fill="url(#gHill)"/><g id="houseL" clip-path="url(#clipL)"></g>
-      <path id="hillRp" fill="url(#gHill)"/><g id="houseR" clip-path="url(#clipR)"></g>
-      <rect x="0" y="458" width="1440" height="150" fill="url(#gSea)"/>
-      <g id="waveA"></g>
-      <g transform="translate(500 478)"><g class="bob">
-        <path d="M-30 0H30L22 12H-22z" fill="#FFF9EE"/><path d="M-27 4H27L25 7H-25z" fill="#A65F68"/>
-        <path d="M0 -2V-64" stroke="#6B4A3A" stroke-width="1.6"/>
-        <path d="M2 -4V-62L28 -4z" fill="#FFF9EE"/><path d="M-2 -4V-48L-22 -4z" fill="#E7C8C0"/>
-      </g></g>
-      <g transform="translate(790 524) scale(.7)"><g class="bob" style="animation-delay:-2s">
-        <path d="M-30 0H30L22 12H-22z" fill="#FFF9EE"/><path d="M-27 4H27L25 7H-25z" fill="#D99A42"/>
-        <path d="M0 -2V-64" stroke="#6B4A3A" stroke-width="1.6"/>
-        <path d="M2 -4V-62L28 -4z" fill="#FFF9EE"/><path d="M-2 -4V-48L-22 -4z" fill="#D99A42"/>
-      </g></g>
-      <g id="waveB"></g>
-      <g id="waveC"></g>
-    </svg>
 
     <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg></a>
   </header>
@@ -313,6 +367,7 @@ footer svg{width:30px;height:30px;margin-top:14px}
   </footer>
 </main>
 
+<script src="assets/vendor/gsap.min.js"></script>
 <script>
 /* ═══════ EDIT YOUR DETAILS HERE ═══════ */
 const CONFIG = {
@@ -348,86 +403,6 @@ document.title = `You're invited · ${names}`;
 document.querySelectorAll('.rv[data-d]').forEach(el => el.style.transitionDelay = el.dataset.d + 's');
 document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CONFIG.venue + ', ' + CONFIG.address);
 
-/* ═══════ coastline illustration ═══════ */
-(function buildCoast(){
-  const $ = id => document.getElementById(id);
-  let seed = 7;
-  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const smooth = pts => {
-    let p = `M${pts[0][0]} ${pts[0][1]}`;
-    for (let i = 0; i < pts.length - 1; i++){
-      const a = pts[i-1] || pts[i], b = pts[i], c = pts[i+1], e = pts[i+2] || c;
-      p += ` C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`;
-    }
-    return p;
-  };
-  const closed = (pts, base) => smooth(pts) + ` L${pts[pts.length-1][0]} ${base} L${pts[0][0]} ${base}Z`;
-  const topY = (pts, x) => {
-    if (x <= pts[0][0]) return pts[0][1];
-    for (let i = 0; i < pts.length - 1; i++) if (x <= pts[i+1][0]){
-      const t = (x - pts[i][0]) / (pts[i+1][0] - pts[i][0]); return pts[i][1] + t * (pts[i+1][1] - pts[i][1]);
-    }
-    return pts[pts.length-1][1];
-  };
-  const PAL = ['#F3E2C9','#F1D6B6','#EBD0C7','#FFF9EE','#E7C8C0','#E8C79A','#F7E8DA','#DDB4B7'];
-  const houses = (pts, x0, x1, rows) => {
-    let s = '';
-    for (let r = 0; r < rows; r++){
-      let x = x0 + rand() * 14;
-      while (x < x1){
-        const w = 24 + (rand() * 20 | 0), h = 20 + (rand() * 12 | 0), cx = x + w/2;
-        const y = topY(pts, cx) + 10 + r * 24 + rand() * 5;
-        s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${PAL[rand() * PAL.length | 0]}"/>`;
-        s += `<rect x="${x+w-5}" y="${y}" width="5" height="${h}" fill="#54283F" opacity=".07"/>`;
-        s += `<rect x="${x-1.5}" y="${y-3}" width="${w+3}" height="4" fill="#FFF9EE" opacity=".92"/>`;
-        const n = w > 32 ? 2 : 1;
-        for (let j = 0; j < n; j++){
-          const wx = x + w * (j+1) / (n+1) - 3;
-          s += `<path d="M${wx} ${y+h*.8}v-${h*.45}a3 3 0 0 1 6 0v${h*.45}z" fill="#54283F" opacity=".62"/>`;
-        }
-        if (rand() < .32) s += `<circle cx="${x + rand()*w}" cy="${y-4}" r="4" fill="#D99A42"/>`;
-        if (rand() < .2) s += `<circle cx="${x + rand()*w}" cy="${y-3}" r="3" fill="#A65F68"/><circle cx="${x + rand()*w}" cy="${y-5}" r="2.4" fill="#C9858C"/>`;
-        x += w + 1 + rand() * 5;
-      }
-    }
-    return s;
-  };
-  const trees = (pts, x0, x1, n) => {
-    let s = '';
-    for (let i = 0; i < n; i++){
-      const x = x0 + rand() * (x1 - x0), y = topY(pts, x) + 8 + rand() * 90;
-      if (rand() < .5) s += `<ellipse cx="${x}" cy="${y}" rx="3.5" ry="11" fill="#6E3B53"/>`;
-      else s += `<circle cx="${x}" cy="${y}" r="6.5" fill="#A65F68"/><circle cx="${x-2}" cy="${y-1}" r="1.7" fill="#D99A42"/><circle cx="${x+2.5}" cy="${y+2}" r="1.7" fill="#D99A42"/>`;
-    }
-    return s;
-  };
-  const church = (cx, by) => {
-    let s = `<rect x="${cx+30}" y="${by-58}" width="14" height="58" fill="#E8C79A"/><path d="M${cx+34} ${by-34}v-9a3 3 0 0 1 6 0v9z" fill="#54283F" opacity=".75"/><path d="M${cx+28} ${by-58}h18l-9-14z" fill="#6E3B53"/><rect x="${cx-24}" y="${by-22}" width="52" height="22" fill="#FFF9EE"/><rect x="${cx-14}" y="${by-40}" width="32" height="18" fill="#E7C8C0"/>`;
-    s += `<path d="M${cx-16} ${by-40}a18 17 0 0 1 36 0z" fill="#A65F68"/>`;
-    for (const o of [-10,-5,0,5,10]) s += `<path d="M${cx+2} ${by-57}Q${cx+2+o*1.2} ${by-48} ${cx+2+o*1.9} ${by-40}" stroke="#D99A42" stroke-width="2.4" fill="none"/>`;
-    s += `<rect x="${cx}" y="${by-66}" width="4" height="9" fill="#D99A42"/><path d="M${cx+2} ${by-74}v8M${cx-2} ${by-71}h8" stroke="#D99A42" stroke-width="1.6"/>`;
-    return s;
-  };
-  const wave = (y, amp, per, bottom, fill) => {
-    const n = Math.ceil(2400 / per); let d = `M0 ${y}`;
-    for (let i = 0; i < n; i++) d += ` q${per/4} ${-amp*2} ${per/2} 0 t${per/2} 0`;
-    return `<path d="${d} L${n*per} ${bottom} L0 ${bottom}Z" fill="${fill}"/>`;
-  };
-
-  const far = [[-20,360],[160,292],[330,342],[520,274],[700,342],[900,300],[1100,242],[1300,292],[1460,252]];
-  const L = [[-20,300],[90,310],[200,345],[300,395],[380,440],[430,470]];
-  const R = [[560,462],[680,405],[790,360],[900,325],[1010,290],[1130,255],[1260,225],[1460,210]];
-  $('far').setAttribute('d', closed(far, 470));
-  $('hillLp').setAttribute('d', closed(L, 472)); $('clipLp').setAttribute('d', closed(L, 472));
-  $('hillRp').setAttribute('d', closed(R, 472)); $('clipRp').setAttribute('d', closed(R, 472));
-  $('houseL').innerHTML = houses(L, -10, 420, 5) + trees(L, 0, 400, 8);
-  $('houseR').innerHTML = houses(R, 560, 1460, 8) + church(940, topY(R, 940) + 62) + trees(R, 580, 1440, 26);
-
-  $('waveA').innerHTML = `<g class="drift" style="--s:-720px;animation-duration:16s">${wave(482, 5, 360, 610, 'rgba(255,255,255,.16)')}</g>`;
-  $('waveB').innerHTML = `<g class="drift" style="--s:-720px;animation-duration:12s;animation-direction:reverse">${wave(528, 7, 360, 610, 'rgba(255,255,255,.22)')}</g>`;
-  $('waveC').innerHTML = `<g class="drift" style="--s:-960px;animation-duration:20s">${wave(566, 9, 480, 610, '#F3E9D8')}</g>`;
-})();
-
 /* ═══════ intro sequence (two-part envelope) ═══════ */
 (function intro(){
   const $ = id => document.getElementById(id);
@@ -444,6 +419,7 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
   function open(){
     if (opened) return; opened = true;
     hint.classList.add('gone'); env.removeAttribute('tabindex'); env.style.cursor = 'default';
+    document.getElementById('invite').removeAttribute('inert');
     startPage();                           // hero text staggers in behind the opening gap
     if (matchMedia('(prefers-reduced-motion: reduce)').matches){ reveal(); return; }
     document.body.classList.add('opened');  // hero sits behind the envelope while it opens
@@ -454,6 +430,29 @@ document.getElementById('dirs').href = 'https://www.google.com/maps/search/?api=
   intro.addEventListener('click', open);
   hint.addEventListener('click', open);
   env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+})();
+
+/* ═══════ hero sway (GSAP: bunting + balloons) ═══════ */
+(function heroSway(){
+  if (!window.gsap) return;
+  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+    // each piece gets its own slow pendulum sway + a slightly out-of-step
+    // float; balloons pivot near the crown (basket swings below), the bunting
+    // near its top string line. Periods and delays are all different so the
+    // composition never falls into a shared rhythm.
+    const sway = [['.bunting', 1.1, 5.2, .95, .7, 4.3, .55],
+                  ['.balloon-pink', 3.2, 3.4, 0, 1.6, 2.3, .3],
+                  ['.balloon-green', 3.8, 2.8, .6, 2.0, 2.0, .1],
+                  ['.balloon-blue', 3.0, 3.8, .2, 1.8, 2.6, .8]];
+    sway.forEach(([sel, angle, dur, delay, bob, bobDur, bobDelay]) => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      gsap.fromTo(el, {rotation:-angle},
+        {rotation:angle, duration:dur, ease:'sine.inOut', repeat:-1, yoyo:true, delay});
+      gsap.fromTo(el, {yPercent:-bob},
+        {yPercent:bob, duration:bobDur, ease:'sine.inOut', repeat:-1, yoyo:true, delay:bobDelay});
+    });
+  });
 })();
 
 /* ═══════ page behaviour ═══════ */
