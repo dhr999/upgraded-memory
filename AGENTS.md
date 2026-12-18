@@ -95,7 +95,7 @@ dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendo
 
 ### Assets
 - `assets/envelope-body.svg` — envelope face (rounded rect with concave mouth + white Devanagari mantra). `1774×887` viewBox: a `1568×784` WebP petal field plus 8 white vector paths for the mantra. ~180 KB.
-- `assets/envelope-flap.svg` — envelope flap (downward V with Ganesha monogram). `1774×887` viewBox: a `1568×784` WebP petal field plus 21 white vector paths for the Ganesha. ~122 KB.
+- `assets/envelope-flap.svg` — envelope flap (downward V with Ganesha monogram). `1774×887` viewBox: a `1568×784` WebP petal field plus the supplied Ganesha as one white vector path, scaled/centred on the old emblem midpoint (x≈895.5, y≈380) at 1.5× its footprint (≈402×522, x≈694–1097, y≈119–641) with a `<g transform>` (scale ≈1.04648, translate ≈694.19 118.02). ~171 KB.
 - `assets/envelope-body.webp` — the original `1568×784` envelope-face bitmap (petals + old raster ink + card alpha), kept **only** as the `.bg` source (the blurred backdrop behind the shut envelope). Its 8× CSS crop is clear of the ink and border; it is not the face.
 
 The SVGs are self-contained (the WebP is a data URL), so they work as ordinary `<img>` sources. The ink stays vector at every zoom; all cropping and positioning is done in CSS.
@@ -247,8 +247,9 @@ usually only the `.bg` crop and the vector path placement need a look.
 
 To rebuild a face SVG: keep the `1774×887` viewBox, embed the petal field as a
 `1568×784` WebP data URL, and add the ink as white paths. The flap's Ganesha
-paths and the mantra paths are the source of truth for the ink; the `.bg` still
-crops the standalone `envelope-body.webp` (keep the crop clear of its ink).
+path (wrapped in a `<g transform>` to place it in the 1774×887 frame) and the
+mantra paths are the source of truth for the ink; the `.bg` still crops the
+standalone `envelope-body.webp` (keep the crop clear of its ink).
 
 ### JS Sequence (`intro` IIFE)
 ```js
@@ -485,11 +486,11 @@ const CONFIG = {
 Till fate brought two wandering hearts to the UK.
 One Sunday, at eleven, began a story written in the stars.
 And little did we know, that moment held a universe yet to unfold.`,
-  panel2Kicker: "The celebration",
-  panel2Title: "An evening of joy",
+  panel2Kicker: "",
+  panel2Title: "Sofia",
   panel2Text: "Join us for laughter, music and warm company as our two families come together beside the water.",
-  panel3Kicker: "The setting",
-  panel3Title: "Under the blush arch",
+  panel3Kicker: "",
+  panel3Title: "Luca",
   panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember."
 };
 
@@ -546,8 +547,8 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 
 - **Single HTML file** (~30 KB gz) — no JS/CSS bundles, no framework.
 - **Fonts**: `preconnect` + async stylesheet (`media="print" onload="this.media='all'"`, `<noscript>` fallback) + `display=swap`; only two families. The external CSS no longer blocks first paint / CSS image discovery.
-- **Intro-first network priority**: `<link rel="preload" as="image" fetchpriority="high">` for `envelope-body.svg` + `envelope-flap.svg`; the `.bg` `envelope-body.webp` is a normal CSS background. Hero art is in `data-src` (no request at parse) with `fetchpriority="low"`, and `loadHero()` only injects `src`s once the envelope face + flap have loaded (or on tap). `gsap.min.js` + `ScrollTrigger.min.js` are injected by `loadGsap()` at the same point (not in initial HTML). Result: the envelope's ~390 KB (body 180 KB + flap 122 KB + webp 88 KB) no longer competes with ~9.5 MB of hero art + scripts; under a 250 KB/s / 150 ms throttle the face completes ~2 s instead of ~4.6 s, and on normal connections the hero art loads right after in time for the envelope opening.
-- **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI), chapter 2 `scene-blush.webp` (~474 KB, 2048×3072; extracted from the 5.7 MB supplied SVG's embedded PNG), plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.hero-backdrop`, `.scene` and `.scene-front` share the same `scene.svg` URL; `.hero-backdrop-next` and `.scene-blush` share `scene-blush.webp` — the browser dedupes both requests.
+- **Intro-first network priority**: `<link rel="preload" as="image" fetchpriority="high">` for `envelope-body.svg` + `envelope-flap.svg`; the `.bg` `envelope-body.webp` is a normal CSS background. Hero art is in `data-src` (no request at parse) with `fetchpriority="low"`, and `loadHero()` only injects `src`s once the envelope face + flap have loaded (or on tap). `gsap.min.js` + `ScrollTrigger.min.js` are injected by `loadGsap()` at the same point (not in initial HTML). Result: the envelope's ~439 KB (body 180 KB + flap 171 KB + webp 88 KB) no longer competes with ~9.5 MB of hero art + scripts; under a 250 KB/s / 150 ms throttle the face completes ~2 s instead of ~4.6 s, and on normal connections the hero art loads right after in time for the envelope opening.
+- **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~171 KB, `envelope-body.svg` ~180 KB; gzip to ~106/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI), chapter 2 `scene-blush.webp` (~474 KB, 2048×3072; extracted from the 5.7 MB supplied SVG's embedded PNG), plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.hero-backdrop`, `.scene` and `.scene-front` share the same `scene.svg` URL; `.hero-backdrop-next` and `.scene-blush` share `scene-blush.webp` — the browser dedupes both requests.
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
 - **No CDN / no analytics**: GSAP 3 core (~73 KB raw, ~28 KB gz) and ScrollTrigger (~45 KB raw) are vendored locally at `assets/vendor/`; no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
 - **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-scrubbed four-phase timeline (opacity/transforms only; no pin, compositor-friendly sticky hero).
