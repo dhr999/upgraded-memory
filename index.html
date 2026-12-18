@@ -159,8 +159,13 @@ body.opened .invite{opacity:1;pointer-events:auto}
 @media (min-aspect-ratio:2/3){
   .hero{--sh:max(100lvh,640px);--sw:calc(var(--sh)*2/3)}
 }
-.hero-backdrop{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;
-  filter:blur(46px) brightness(1.01) saturate(1.04);transform:scale(1.24)}
+.hero-backdrop{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+/* On narrow stages the 2:3 stage is full-bleed and covers the hero edge to
+   edge, so the side-bar backdrop <img>s are never visible. Hiding them there
+   keeps two full-viewport layers out of the crossfade on phones. */
+@media (max-aspect-ratio:2/3){
+  .hero-backdrop{display:none}
+}
 .hero-stage{position:relative;z-index:1;flex:none;width:var(--sw);height:var(--sh);container-type:size}
 .hero-art{position:absolute;inset:0}
 .hero-art img{position:absolute;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
@@ -206,7 +211,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
    motion) reveals them. */
 .hero-backdrop-next,.hero-art .scene-blush{opacity:0}
 .hero-backdrop-next{will-change:opacity}
-.hero-art .scene-blush{transform-origin:50% 50%;will-change:opacity,transform}
+.hero-art .scene-blush{will-change:opacity}
 .chapter2-veil{position:absolute;inset:0;background:#FFF8EC;opacity:0;pointer-events:none;will-change:opacity}
 .hero-panels{position:absolute;z-index:2;left:0;right:0;top:26%;padding:0 6cqw;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:5cqw;
@@ -332,8 +337,8 @@ footer svg{width:30px;height:30px;margin-top:14px}
 
   <div class="hero-wrap">
     <header class="hero" id="top">
-      <img class="hero-backdrop" data-src="assets/hero/scene.svg" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
-      <img class="hero-backdrop hero-backdrop-next" data-src="assets/hero/scene-blush.webp" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
+      <img class="hero-backdrop" data-src="assets/hero/scene-blur.webp" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
+      <img class="hero-backdrop hero-backdrop-next" data-src="assets/hero/scene-blush-blur.webp" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
       <div class="hero-stage">
         <div class="hero-art" aria-hidden="true">
           <img class="scene" data-src="assets/hero/scene.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
@@ -627,7 +632,6 @@ function heroStoryTransition(){
     // Staggered from()/fromTo() tweens only render the first target's start
     // state immediately, so set every character explicitly before the scrub.
     gsap.set(chars, {opacity: 0, y: 9});
-    if (sceneNext) gsap.set(sceneNext, {scale: 1.05});
 
     const panelEls = panels ? gsap.utils.toArray('.hero-panels .panel') : [];
     const plxBack = panels ? gsap.utils.toArray('.hero-panels .plx-back') : [];
@@ -648,7 +652,10 @@ function heroStoryTransition(){
         trigger: wrap,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 1,
+        // Direct 1:1 linkage with scroll: the scrub tween's trailing ease on
+        // a long linear opacity ramp reads as stop-start when wheel/trackpad
+        // scrolling in bursts.
+        scrub: true,
         invalidateOnRefresh: true,
         onUpdate: syncAria,
         onRefresh: syncAria
@@ -670,7 +677,7 @@ function heroStoryTransition(){
     // side bars and a faint cream veil to soften the hand-off).
     tl.to(heroStory, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.42}, 1.32);
     if (sceneNext && backdropNext) {
-      tl.to(sceneNext, {opacity: 1, scale: 1, ease: 'none', duration: 0.8}, 1.42);
+      tl.to(sceneNext, {opacity: 1, ease: 'none', duration: 0.8}, 1.42);
       tl.to(backdropNext, {opacity: 1, ease: 'none', duration: 0.8}, 1.42);
     }
     if (veil) {
