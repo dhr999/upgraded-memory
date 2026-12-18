@@ -1,7 +1,7 @@
 # AGENTS.md — Engagement Invite Webpage
 
 > A single-file, zero-build, responsive wedding invitation with a two-part envelope intro animation.  
-> **Stack**: vanilla HTML/CSS/JS + GSAP 3 core & ScrollTrigger (vendored locally), Google Fonts, self-contained in `index.html` (~30 KB gzipped).
+> **Stack**: vanilla HTML/CSS/JS + GSAP 3 core & ScrollTrigger (vendored locally), Google Fonts, self-contained in `index.html` (~30 KB gzipped markup/JS + ~3.37 MB base64-embedded background track).
 
 ---
 
@@ -42,20 +42,22 @@ index.html
 │   │   │   └── <div class="flap">  → <img>                    assets/envelope-flap.svg
 │   │   └── <p class="hint">Tap to open</p>
 │   └── <main class="invite"> — the invitation page
-│       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 160svh)
-│       │   └── <header class="hero"> — sticky 100lvh illustrated 2:3 scene stage + overlays,
+│       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 430svh)
+│       │   └── <header class="hero"> — sticky illustrated 2:3 scene stage + overlays,
 │       │       ├── .hero-content — names/date/venue (exits left on scroll)
-│       │       └── .hero-story — 4-line story (types in on scroll)
+│       │       ├── .hero-story — 4-line story (types in, then exits left)
+│       │       └── .hero-panels — chapter 2 blush scene + two parallax panels
 │       ├── <section class="details"> — date / time / venue cards
 │       ├── <section class="dresscode"> — coastal chic note
 │       ├── <section class="rsvp"> — WhatsApp / email RSVP form
 │       └── <footer> — monogram + note
+├── <audio id="bgm" loop preload="auto"> — base64 data-URI copy of assets/background.mp3
 └── <script> — all JS inline at end of body
-    ├── CONFIG / TXT objects (single source of truth for copy, incl. story)
+    ├── CONFIG / TXT objects (single source of truth for copy, incl. story + panel 2/3 text)
     ├── data-bind hydration (declarative text injection)
-    ├── intro sequence + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
+    ├── intro sequence (starts bgm on tap/key) + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
     ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
-    ├── hero story transition (ScrollTrigger scrub: text exits left → typewriter story, no pin)
+    ├── hero story transition (ScrollTrigger scrub: copy exits → typewriter story → story exits + blush scene crossfade → parallax panels, no pin)
     ├── IntersectionObserver scroll-reveal (.rv → .rv.in)
     ├── calendar .ics generator
     └── RSVP form → WhatsApp / mailto deep links
@@ -94,7 +96,7 @@ dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendo
 
 ### Assets
 - `assets/envelope-body.svg` — envelope face (rounded rect with concave mouth + white Devanagari mantra). `1774×887` viewBox: a `1568×784` WebP petal field plus 8 white vector paths for the mantra. ~180 KB.
-- `assets/envelope-flap.svg` — envelope flap (downward V with Ganesha monogram). `1774×887` viewBox: a `1568×784` WebP petal field plus 21 white vector paths for the Ganesha. ~122 KB.
+- `assets/envelope-flap.svg` — envelope flap (downward V with Ganesha monogram). `1774×887` viewBox: a `1568×784` WebP petal field plus the supplied Ganesha as one white vector path, scaled/centred on the old emblem midpoint (x≈895.5, y≈380) at 1.5× its footprint (≈402×522, x≈694–1097, y≈119–641) with a `<g transform>` (scale ≈1.04648, translate ≈694.19 118.02). ~171 KB.
 - `assets/envelope-body.webp` — the original `1568×784` envelope-face bitmap (petals + old raster ink + card alpha), kept **only** as the `.bg` source (the blurred backdrop behind the shut envelope). Its 8× CSS crop is clear of the ink and border; it is not the face.
 
 The SVGs are self-contained (the WebP is a data URL), so they work as ordinary `<img>` sources. The ink stays vector at every zoom; all cropping and positioning is done in CSS.
@@ -246,8 +248,9 @@ usually only the `.bg` crop and the vector path placement need a look.
 
 To rebuild a face SVG: keep the `1774×887` viewBox, embed the petal field as a
 `1568×784` WebP data URL, and add the ink as white paths. The flap's Ganesha
-paths and the mantra paths are the source of truth for the ink; the `.bg` still
-crops the standalone `envelope-body.webp` (keep the crop clear of its ink).
+path (wrapped in a `<g transform>` to place it in the 1774×887 frame) and the
+mantra paths are the source of truth for the ink; the `.bg` still crops the
+standalone `envelope-body.webp` (keep the crop clear of its ink).
 
 ### JS Sequence (`intro` IIFE)
 ```js
@@ -268,7 +271,8 @@ function reveal(){
 ```
 - Respects `prefers-reduced-motion` → instant reveal
 - Keyboard accessible (`Enter` / `Space` on `#env`)
-- **Intro-first loading**: `<head>` preloads `envelope-body.svg` + `envelope-flap.svg` at high priority and loads Google Fonts async (`media="print" onload="this.media='all'"`), so the envelope + mantra paint first. Hero art carries `data-src` (no request at parse) with `fetchpriority="low"`; `loadHero()` injects the `src`s and calls `loadGsap()` once the envelope face + flap images have loaded, or immediately when the envelope is tapped. `loadGsap()` appends `gsap.min.js` then `ScrollTrigger.min.js` (`async:false`) and runs `initGsap()` (hero sway + story transition). The intro click handler never waits on GSAP.
+- **Background music**: `background.mp3` is base64-embedded directly in the `<audio id="bgm" loop preload="auto">` element near the end of `<body>` (no external network request for the track). `open()` calls `bgm.play()` synchronously inside the tap/key handler so mobile autoplay policies treat it as user-initiated; play failures are swallowed so they can never block the envelope opening. Playback continues after the intro is dismissed; there is no pause/mute UI yet.
+- **Intro-first loading**: `<head>` preloads `envelope-body.svg` + `envelope-flap.svg` at high priority and loads Google Fonts async (`media="print" onload="this.media='all'"`), so the envelope + mantra paint first. Hero art carries `data-src` (no request at parse) with `fetchpriority="low"`; `loadHero()` injects the `src`s and calls `loadGsap()` once the envelope face + flap images have loaded, or immediately when the envelope is tapped. `loadGsap()` appends `gsap.min.js` then `ScrollTrigger.min.js` (`async:false`) and runs `initGsap()` (hero sway + story transition). The intro click handler never waits on GSAP. Note the embedded audio expands the initial HTML to ~3.4 MB (the MP3 is already compressed, so gzip cannot shrink it much).
 
 ---
 
@@ -282,14 +286,17 @@ swaying via GSAP at independent rhythms.
 All copy lives inside `.hero-stage` over a clear sky pocket; nothing in JS
 draws or measures the art.
 The hero is **CSS-sticky inside `.hero-wrap`** and doubles as a scroll-driven
-two-phase transition: the invitation copy exits left, then a four-line story
-types itself in while the scene and its sway stay pinned.
+four-phase transition: the invitation copy exits left, a four-line story types
+itself in, the story exits left while the scene crossfades to the blush arch
+plate, and two text panels enter on the left/right halves with parallax depth
+layers — all while the hero stays pinned.
 
 **Markup**
 ```html
 <div class="hero-wrap">
   <header class="hero" id="top">
     <img class="hero-backdrop" data-src="assets/hero/scene.svg" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
+    <img class="hero-backdrop hero-backdrop-next" data-src="assets/hero/scene-blush.webp" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="low">
     <div class="hero-stage">
       <div class="hero-art" aria-hidden="true">
         <img class="scene" data-src="assets/hero/scene.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
@@ -298,11 +305,18 @@ types itself in while the scene and its sway stay pinned.
         <img class="balloon balloon-pink" data-src="assets/hero/balloon-pink.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
         <img class="balloon balloon-green" data-src="assets/hero/balloon-sage.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
         <img class="balloon balloon-blue" data-src="assets/hero/balloon-blue.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <img class="scene scene-blush" data-src="assets/hero/scene-blush.webp" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <div class="chapter2-veil"></div>
       </div>
       <div class="hero-content">…eyebrow / names / engaged / divider / when / where…</div>
       <div class="hero-story" aria-hidden="true">
         <p class="story-text" data-bind="story" aria-hidden="true"></p>
         <p class="sr-only" data-bind="story"></p>
+      </div>
+      <div class="hero-panels" aria-hidden="true">
+        <div class="panel" aria-hidden="true">…kicker (plx-back) / title + rule (plx-mid) / text (plx-front)…</div>
+        <div class="panel" aria-hidden="true">…</div>
+        <div class="sr-only">…plain-text copies of both panels…</div>
       </div>
     </div>
     <a class="cue" href="#details">Scroll…</a>
@@ -311,13 +325,15 @@ types itself in while the scene and its sway stay pinned.
 ```
 
 **Layout & responsive**
-- `.hero-wrap` — `height:calc(100vh + 160vh); height:calc(100lvh + 160svh)`. It supplies the scroll distance (160svh) for the sticky hero; there is **no JS pin** and no ScrollTrigger pin-spacer.
+- `.hero-wrap` — `height:calc(100vh + 430vh); height:calc(100lvh + 430svh)`. It supplies the scroll distance (430svh) for the sticky hero; across the ~3.3-unit timeline that keeps the original ~130svh per unit pace. There is **no JS pin** and no ScrollTrigger pin-spacer.
 - `.hero` — `position:sticky; top:0; height:var(--sh)` with `--sh:100lvh`; flex-centered, `overflow:hidden`, `isolation:isolate`, pink fallback `#e7a5bb`. Sizing to `100lvh` (large viewport, toolbars hidden) means when mobile browser bars slide away mid-scroll the already-tall hero covers the taller viewport — no white gap at the bottom and no layout jump. `--sw` / `--sh` define the stage size:
   - narrower than 2:3 (phones): `--sw:100vw; --sh:100lvh` — the stage is the full viewport and `.scene` `object-fit: cover` fills it edge to edge, cropping the art's side margins only (no letterbox bands, no mask fade).
   - 2:3 and wider (`@media (min-aspect-ratio:2/3)`): `--sh:max(100lvh,640px); --sw:calc(var(--sh)*2/3)`.
-- `.hero-backdrop` — an `<img>` (not a CSS background) holding a blurred `cover` copy of `scene.svg` (`object-fit:cover; filter:blur(46px) brightness(1.01) saturate(1.04); transform:scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones. Being an `<img data-src>` lets it load lazily with the rest of the hero art.
+- `.hero-backdrop` — an `<img>` (not a CSS background) holding a blurred `cover` copy of `scene.svg` (`object-fit:cover; filter:blur(46px) brightness(1.01) saturate(1.04); transform:scale(1.24)`) filling the side bars in poster mode (2:3+); hidden behind the full-bleed stage on phones. Being an `<img data-src>` lets it load lazily with the rest of the hero art. `.hero-backdrop-next` is the matching blurred copy of `scene-blush.webp`, stacked after it (opacity 0) and faded in sync with the crossfade so poster side bars match the new plate.
 - `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
+- `.hero-art .scene-blush` — chapter 2 plate (`assets/hero/scene-blush.webp`, 2048×3072, 2:3), placed **after the balloons** so it covers the old scene/overlays as it fades in. Starts at `opacity:0`, `scale:1.05` (GSAP sets the scale) and settles to `opacity:1, scale:1` during the crossfade. `.chapter2-veil` is a sibling cream overlay (`#FFF8EC`) that blooms to `opacity:.2` at the midpoint and back to 0 to soften the hand-off; it sits under the text layers, inside `.hero-art`.
+- `.hero-panels` — chapter 2 copy layer, absolute in `.hero-stage` at `top:26%`, two-column grid (`minmax(0,1fr)` ×2) with `padding:0 6cqw` and `column-gap:5cqw`; each `.panel` is center-aligned and starts at `opacity:0` (revealed by the timeline). Kicker/title/rule/body use `clamp(..., cqw, ...)` Della Respira, plum/ink with a subtle cream text-shadow for the blue-sky pocket. Each panel's text is split into `.plx-back` (kicker), `.plx-mid` (title + rule) and `.plx-front` (body) so GSAP can scrub `y` at `−80 / −40 / −20` for parallax. `@container (max-width:520px)` tightens padding/gap/type on narrow stages. Visible panel text is `aria-hidden="true"` inside `.panel`; `.sr-only` holds plain-text copies for assistive tech.
 - `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
 - `.hero-content` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%`, centered column. GSAP treats the CSS centering as `xPercent:-50` and exits to `xPercent:-170` (fully past the left edge).
 - `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(1.1rem,2.2cqw,1.5rem)/1.7`; `.story-line` blocks preserve the four hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
@@ -372,6 +388,9 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
 **Hero story scroll transition (GSAP: ScrollTrigger)**
 - Four story lines live in `CONFIG.story` (newline-separated) and are bound to
   `.story-text` (and its `.sr-only` twin) via `data-bind="story"`.
+- Chapter 2 panel copy lives in `CONFIG.panel2Kicker/panel2Title/panel2Text`
+  and `panel3Kicker/panel3Title/panel3Text` (placeholders — edit freely) and
+  binds via `data-bind` to the `.plx-*` elements and their `.sr-only` copies.
 - `heroStoryTransition()` (inside `initGsap()`, under
   `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`) splits the
   text into `.story-line` → `.story-word` → `.ch` spans (176 chars currently).
@@ -390,15 +409,28 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
     `ease:'power1.in'`) and `.cue` fades (`autoAlpha:0`, at `0.08`).
   - `0.45 → ~1.12`: characters type in (`opacity:1, y:0, duration:.05,
     stagger:{amount:.62}` — 176 chars over ~0.62 timeline units).
-  - `1.12 → 1.22`: brief hold on the finished story before the wrapper releases.
-- `scrollTrigger.onUpdate` toggles `aria-hidden` on `.hero-story` at progress
-  `> .36` (after the hero copy has exited, before typing starts) so screen
-  readers get the full `.sr-only` story only when it is on screen.
-- Reversing scroll restores the hero copy and hides the story; everything is
+  - `1.12 → 1.32`: brief hold on the finished story.
+  - `1.32 → 1.74`: `.hero-story` exits left (`xPercent:-170`, `opacity:0`,
+    `ease:'power1.in'`).
+  - `1.42 → 2.22`: soft crossfade to the blush scene — `.scene-blush` goes
+    `opacity:0, scale:1.05` → `opacity:1, scale:1`; `.hero-backdrop-next` fades
+    `opacity:0 → 1` in sync; `.chapter2-veil` rises to `opacity:.2`
+    (`1.42 → 1.82`) and back to `0` (`1.82 → 2.22`).
+  - `2.25 → 2.68`: both `.panel`s fade in (`opacity:0 → 1`, duration `.35`,
+    `stagger:.08`).
+  - `2.25 → 3.15`: parallax layers drift `y:0 → −80` (`.plx-back`),
+    `−40` (`.plx-mid`), `−20` (`.plx-front`) with `ease:'none'`.
+  - `3.15 → 3.30`: hold on the finished panels before the wrapper releases.
+- `scrollTrigger.onUpdate` / `onRefresh` map progress to timeline time
+  (`t = progress * tl.duration()`) and toggle `aria-hidden`: `.hero-story` is
+  exposed for `t` in `(.42, 1.6)`, `.hero-panels` for `t > 2.4`, so screen
+  readers get the `.sr-only` copies only while each chapter is on screen.
+- Reversing scroll restores the hero copy, story and first scene; everything is
   timeline-driven, so there is no one-shot cleanup.
 - `prefers-reduced-motion: reduce`: CSS sets `.hero-wrap{height:auto}` and
   `.hero{position:relative}` (no dead sticky scroll), matchMedia creates no
-  timeline, `.hero-story` stays hidden and the normal hero invitation remains.
+  timeline, `.hero-story`, `.scene-blush`, `.hero-backdrop-next` and
+  `.hero-panels` all stay hidden and the normal hero invitation remains.
 
 **Hero palette & legibility**: eyebrow/when `#143f63`, names `--navy` with
 subtle cream text-shadow, `&` `#23608f`, divider `#c07c50`, engaged/where
@@ -455,7 +487,13 @@ const CONFIG = {
   story: `In Vadodara, our paths remained apart,
 Till fate brought two wandering hearts to the UK.
 One Sunday, at eleven, began a story written in the stars.
-And little did we know, that moment held a universe yet to unfold.`
+And little did we know, that moment held a universe yet to unfold.`,
+  panel2Kicker: "",
+  panel2Title: "Sofia",
+  panel2Text: "Join us for laughter, music and warm company as our two families come together beside the water.",
+  panel3Kicker: "",
+  panel3Title: "Luca",
+  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember."
 };
 
 const TXT = {
@@ -492,15 +530,15 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans` (now Della Respira for serif/sans, Great Vibes for names only).
 3. **Colors** → edit `:root` custom properties.
 4. **Envelope artwork** → replace `assets/envelope-body.svg` / `assets/envelope-flap.svg` (keep the 2:1 `1774×887` viewBox and the flat flap edge at 3.44%). The `.bg` still crops `assets/envelope-body.webp`; re-check it if the petals move.
-5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`. If the SVG embeds its raster as both `href` and `xlink:href`, keep only `href` — `scene.svg` was halved from ~6 MB to ~3 MB by dropping the duplicate data URI; a duplicate doubles the download for no benefit in modern browsers.
-6. **Hero story** → edit `CONFIG.story` (one line per hard line break; keep `TXT.story = CONFIG.story`). `.story-text` and `.sr-only` both use `data-bind="story"` and are re-split into lines/words/chars on load. No markup changes needed.
+5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`. If the SVG embeds its raster as both `href` and `xlink:href`, keep only `href` — `scene.svg` was halved from ~6 MB to ~3 MB by dropping the duplicate data URI; a duplicate doubles the download for no benefit in modern browsers. Chapter 2's plate is `assets/hero/scene-blush.webp` (2048×3072, 2:3, ~474 KB — converted from the supplied embedded-PNG SVG); both `.scene-blush` and `.hero-backdrop-next` reference that one URL. Keep the new plate 2:3 and in the same composition (clear sky pocket in the upper half) if the panel placement should stay unchanged.
+6. **Hero story & chapter 2 panels** → edit `CONFIG.story` (one line per hard line break; keep `TXT.story = CONFIG.story`). `.story-text` and `.sr-only` both use `data-bind="story"` and are re-split into lines/words/chars on load. No markup changes needed. Edit `CONFIG.panel2*/panel3*` for the two panel captions/body; check wrapping on narrow stages (panel body has a 2-column layout down to ~320px).
 
 ---
 
 ## Accessibility & Motion
 
-- `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story timeline is not created (normal hero copy stays visible, story stays hidden).
-- Hero story: `.hero-story` is `aria-hidden="true"` until ScrollTrigger progress passes `.36`, then toggled `false`; `.story-text` (the split spans) is `aria-hidden="true"` and a `.sr-only` plain-text copy carries the story for screen readers.
+- `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story/chapter-2 timeline is not created (normal hero copy stays visible; story, blush scene and panels stay hidden).
+- Hero story & panels: `.hero-story` is `aria-hidden="true"` outside timeline time `.42–1.6`, and `.hero-panels` is `aria-hidden="true"` until `t > 2.4`; visible animated text is `aria-hidden="true"` and `.sr-only` plain-text copies carry each chapter for screen readers.
 - Semantic HTML: `<section aria-label>`, `<button role="button" tabindex="0">`, `aria-label` on interactive elements.
 - Focus styles preserved (`outline:none` only with custom `:focus-visible` equivalent via `-webkit-tap-highlight-color`).
 - Color contrast: all text on backgrounds meets WCAG AA (plum on parchment/cream, cream on plum).
@@ -509,13 +547,14 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 
 ## Performance Notes
 
-- **Single HTML file** (~30 KB gz) — no JS/CSS bundles, no framework.
+- **Single HTML file** (~30 KB gz markup/JS; ~3.4 MB with base64 audio) — no JS/CSS bundles, no framework.
+- **Embedded audio**: `assets/background.mp3` (2,529,838 bytes, ~156 s, 128 kbps stereo) is inlined as a base64 `data:audio/mpeg;base64,…` URI on `#bgm`; this adds ~3.37 MB to `index.html` and is fetched as part of the HTML document rather than as a separate request. `preload="auto"` decodes it up front so tapping the envelope starts playback with no buffering delay.
 - **Fonts**: `preconnect` + async stylesheet (`media="print" onload="this.media='all'"`, `<noscript>` fallback) + `display=swap`; only two families. The external CSS no longer blocks first paint / CSS image discovery.
-- **Intro-first network priority**: `<link rel="preload" as="image" fetchpriority="high">` for `envelope-body.svg` + `envelope-flap.svg`; the `.bg` `envelope-body.webp` is a normal CSS background. Hero art is in `data-src` (no request at parse) with `fetchpriority="low"`, and `loadHero()` only injects `src`s once the envelope face + flap have loaded (or on tap). `gsap.min.js` + `ScrollTrigger.min.js` are injected by `loadGsap()` at the same point (not in initial HTML). Result: the envelope's ~390 KB (body 180 KB + flap 122 KB + webp 88 KB) no longer competes with ~9 MB of hero art + scripts; under a 250 KB/s / 150 ms throttle the face completes ~2 s instead of ~4.6 s, and on normal connections the hero art loads right after in time for the envelope opening.
-- **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~122 KB, `envelope-body.svg` ~180 KB; gzip to ~89/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI) plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.hero-backdrop`, `.scene` and `.scene-front` share the same `scene.svg` URL so the browser dedupes the request.
+- **Intro-first network priority**: `<link rel="preload" as="image" fetchpriority="high">` for `envelope-body.svg` + `envelope-flap.svg`; the `.bg` `envelope-body.webp` is a normal CSS background. Hero art is in `data-src` (no request at parse) with `fetchpriority="low"`, and `loadHero()` only injects `src`s once the envelope face + flap have loaded (or on tap). `gsap.min.js` + `ScrollTrigger.min.js` are injected by `loadGsap()` at the same point (not in initial HTML). Result: the envelope's ~439 KB (body 180 KB + flap 171 KB + webp 88 KB) no longer competes with ~9.5 MB of hero art + scripts; under a 250 KB/s / 150 ms throttle the face completes ~2 s instead of ~4.6 s, and on normal connections the hero art loads right after in time for the envelope opening.
+- **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~171 KB, `envelope-body.svg` ~180 KB; gzip to ~106/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI), chapter 2 `scene-blush.webp` (~474 KB, 2048×3072; extracted from the 5.7 MB supplied SVG's embedded PNG), plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.hero-backdrop`, `.scene` and `.scene-front` share the same `scene.svg` URL; `.hero-backdrop-next` and `.scene-blush` share `scene-blush.webp` — the browser dedupes both requests.
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
 - **No CDN / no analytics**: GSAP 3 core (~73 KB raw, ~28 KB gz) and ScrollTrigger (~45 KB raw) are vendored locally at `assets/vendor/`; no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
-- **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-scrubbed story timeline (no pin, compositor-friendly sticky hero).
+- **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-scrubbed four-phase timeline (opacity/transforms only; no pin, compositor-friendly sticky hero).
 
 ---
 
@@ -542,13 +581,15 @@ Graceful degradation: on older browsers the envelope still works (viewport-unit 
 
 ```
 upgraded-memory/
-├── index.html          # everything (HTML + CSS + JS)
+├── index.html          # everything (HTML + CSS + JS + base64 background audio)
 ├── assets/
+│   ├── background.mp3      # source background track (also embedded in index.html; not requested at runtime)
 │   ├── envelope-body.svg   # face: petal field + vector mantra
 │   ├── envelope-body.webp  # original face bitmap, cropped for .bg
 │   ├── envelope-flap.svg   # flap: petal field + vector Ganesha
 │   ├── hero/
 │   │   ├── scene.svg       # 1024×1536 illustrated 2:3 plate
+│   │   ├── scene-blush.webp # 2048×3072 chapter 2 blush arch plate (~474 KB)
 │   │   ├── bunting.svg     # overlay (positioned in CSS)
 │   │   ├── balloon-pink.svg / balloon-sage.svg / balloon-blue.svg
 │   │   ├── flower-bud.svg / flower-single.svg / flower-spray.svg  # reserved for animation
@@ -571,10 +612,12 @@ upgraded-memory/
 | Enable WhatsApp RSVP | Set `CONFIG.whatsapp = "447700900123"` (country code, no +) |
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
 | Swap hero art | Replace `assets/hero/*.svg`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour |
+| Swap chapter 2 art | Replace `assets/hero/scene-blush.webp` (keep 2:3 with a clear upper sky pocket so the panels stay legible); both the scene and the blurred backdrop read the same file |
 | Adjust hero sway | Edit the `sway` array in `index.html` (`[selector, angle°, duration, delay, bob %, bobDuration, bobDelay]`; first row is the bunting) |
-| Adjust hero story copy | Edit `CONFIG.story` (newlines = hard lines); re-check line wrapping on narrow stages |
-| Adjust story scroll pacing | Edit the `heroStoryTransition()` timeline positions/durations (`0.4` exit, `0.45` typing start, `stagger.amount .62`, hold at `1.12`) or `.hero-wrap` height (`160svh` scroll distance) |
+| Adjust hero story & panel copy | Edit `CONFIG.story` (newlines = hard lines) and `CONFIG.panel2*/panel3*`; re-check line wrapping on narrow stages |
+| Adjust story/chapter 2 pacing | Edit the `heroStoryTransition()` timeline positions/durations (typing `.45`/`stagger.amount .62`, story exit `1.32`, crossfade `1.42–2.22`, panels `2.25–3.15`, end hold `3.15–3.30`) or `.hero-wrap` height (`430svh` scroll distance; keep the ratio near ~130svh per timeline unit to preserve pacing) |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, and the story timeline |
+| Swap background track | Replace `assets/background.mp3`, then re-encode it into the `src="data:audio/mpeg;base64,…"` of `<audio id="bgm">` in `index.html` (`python3 -c "import base64;print(base64.b64encode(open('assets/background.mp3','rb').read()).decode())"`); keep the tag before the inline `<script>` and preserve `loop` |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
 ---
@@ -582,7 +625,7 @@ upgraded-memory/
 ## Gotchas
 
 1. **Don't minify the HTML** — the inline SVG data URLs in `:root` are fragile to whitespace changes. If you must minify, use a tool that preserves data URLs intact.
-2. **Hero overlays are stage-relative** — `.hero-art .*` rules use `%` of `.hero-stage`, so they stay inside the frame in both modes (poster stage 2:3; phone stage = full viewport). The scene itself uses `object-fit:cover`, so on tall phones its side margins crop further; if the composition moves, re-check both overlay % and the `cover` crop. `.hero-backdrop` is a blurred copy of the same file (now `scene.svg`): loading it once is enough (browser cache), do not add a second asset.
+2. **Hero overlays are stage-relative** — `.hero-art .*` rules use `%` of `.hero-stage`, so they stay inside the frame in both modes (poster stage 2:3; phone stage = full viewport). The scene itself uses `object-fit:cover`, so on tall phones its side margins crop further; if the composition moves, re-check both overlay % and the `cover` crop. `.hero-backdrop` / `.hero-backdrop-next` are blurred copies of their scene plate (`scene.svg` / `scene-blush.webp`): each pair shares one URL, so do not add extra assets for the side bars. `.scene-blush` must stay **after the balloons** in `.hero-art` so its fade covers the first scene's overlays cleanly; the text/panels live higher in `.hero-stage` (z-index 2).
 3. **`body.locked`** prevents scroll during intro; removed in `reveal()`. Don't add global `overflow:hidden` elsewhere. `html` carries `overflow-x:hidden` and `body` uses `overflow-x:clip` (not `hidden`) — a `hidden` body would become a scroll container and break the hero's `position:sticky`.
 4. **Envelope size** controlled by `--u`, `--flapw`, `--bodyw` and the `--z` zoom in the `.intro` rule — `--z` sets how far the envelope is scaled up (it must stay in sync with the face's bottom edge reaching `100svh`).
 5. **No build pipeline** — edits to `index.html` are live immediately (no git writes unless asked).
@@ -592,6 +635,7 @@ upgraded-memory/
 9. **Never add `pin:true` to the story ScrollTrigger** — JS pinning writes an inline `position:fixed` height measured from the initial toolbar-visible viewport; when mobile browser bars hide the viewport grows and exposes a white gap under the hero. The sticky `.hero-wrap` + `100lvh` solution is deliberate. If you edit `.hero-wrap` height, keep it `calc(100lvh + <scroll distance>)` so the hero always covers the expanded viewport.
 10. **Hero art uses `data-src`, not `src`** — `loadHero()` in the intro IIFE swaps in the `src`s and calls `loadGsap()` once the envelope face + flap load (or on tap). If you add a new hero image, give it `data-src` + `fetchpriority="low"` (otherwise it reloads the initial-load contention that delayed the mantra). Vendor GSAP/ScrollTrigger scripts are injected by `loadGsap()` with `async:false`; keep gsap first.
 11. **Staggered from/fromTo in a timeline** only renders the first target's starting values immediately — set hidden character states with `gsap.set(chars, …)` before `tl.to(chars, …)` or every character after the first stays visible at scroll 0.
+12. **Chapter 2 layers default hidden** — `.scene-blush`, `.hero-backdrop-next`, `.chapter2-veil` and `.hero-panels .panel` start at `opacity:0` in CSS; the scrubbed timeline reveals them, so reduced-motion / missing-GSAP naturally leaves them hidden. Don't flip them visible in CSS, and keep panel text `aria-hidden` with `.sr-only` copies toggled by the wrapper's `aria-hidden` at timeline time `> 2.4`.
 
 ---
 
