@@ -1,7 +1,7 @@
 # AGENTS.md — Engagement Invite Webpage
 
 > A single-file, zero-build, responsive wedding invitation with a two-part envelope intro animation.  
-> **Stack**: vanilla HTML/CSS/JS + GSAP 3 core & ScrollTrigger (vendored locally), Google Fonts, self-contained in `index.html` (~30 KB gzipped).
+> **Stack**: vanilla HTML/CSS/JS + GSAP 3 core & ScrollTrigger (vendored locally), Google Fonts, self-contained in `index.html` (~30 KB gzipped markup/JS + ~3.37 MB base64-embedded background track).
 
 ---
 
@@ -51,10 +51,11 @@ index.html
 │       ├── <section class="dresscode"> — coastal chic note
 │       ├── <section class="rsvp"> — WhatsApp / email RSVP form
 │       └── <footer> — monogram + note
+├── <audio id="bgm" loop preload="auto"> — base64 data-URI copy of assets/background.mp3
 └── <script> — all JS inline at end of body
     ├── CONFIG / TXT objects (single source of truth for copy, incl. story + panel 2/3 text)
     ├── data-bind hydration (declarative text injection)
-    ├── intro sequence + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
+    ├── intro sequence (starts bgm on tap/key) + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
     ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
     ├── hero story transition (ScrollTrigger scrub: copy exits → typewriter story → story exits + blush scene crossfade → parallax panels, no pin)
     ├── IntersectionObserver scroll-reveal (.rv → .rv.in)
@@ -270,7 +271,8 @@ function reveal(){
 ```
 - Respects `prefers-reduced-motion` → instant reveal
 - Keyboard accessible (`Enter` / `Space` on `#env`)
-- **Intro-first loading**: `<head>` preloads `envelope-body.svg` + `envelope-flap.svg` at high priority and loads Google Fonts async (`media="print" onload="this.media='all'"`), so the envelope + mantra paint first. Hero art carries `data-src` (no request at parse) with `fetchpriority="low"`; `loadHero()` injects the `src`s and calls `loadGsap()` once the envelope face + flap images have loaded, or immediately when the envelope is tapped. `loadGsap()` appends `gsap.min.js` then `ScrollTrigger.min.js` (`async:false`) and runs `initGsap()` (hero sway + story transition). The intro click handler never waits on GSAP.
+- **Background music**: `background.mp3` is base64-embedded directly in the `<audio id="bgm" loop preload="auto">` element near the end of `<body>` (no external network request for the track). `open()` calls `bgm.play()` synchronously inside the tap/key handler so mobile autoplay policies treat it as user-initiated; play failures are swallowed so they can never block the envelope opening. Playback continues after the intro is dismissed; there is no pause/mute UI yet.
+- **Intro-first loading**: `<head>` preloads `envelope-body.svg` + `envelope-flap.svg` at high priority and loads Google Fonts async (`media="print" onload="this.media='all'"`), so the envelope + mantra paint first. Hero art carries `data-src` (no request at parse) with `fetchpriority="low"`; `loadHero()` injects the `src`s and calls `loadGsap()` once the envelope face + flap images have loaded, or immediately when the envelope is tapped. `loadGsap()` appends `gsap.min.js` then `ScrollTrigger.min.js` (`async:false`) and runs `initGsap()` (hero sway + story transition). The intro click handler never waits on GSAP. Note the embedded audio expands the initial HTML to ~3.4 MB (the MP3 is already compressed, so gzip cannot shrink it much).
 
 ---
 
@@ -545,7 +547,8 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 
 ## Performance Notes
 
-- **Single HTML file** (~30 KB gz) — no JS/CSS bundles, no framework.
+- **Single HTML file** (~30 KB gz markup/JS; ~3.4 MB with base64 audio) — no JS/CSS bundles, no framework.
+- **Embedded audio**: `assets/background.mp3` (2,529,838 bytes, ~156 s, 128 kbps stereo) is inlined as a base64 `data:audio/mpeg;base64,…` URI on `#bgm`; this adds ~3.37 MB to `index.html` and is fetched as part of the HTML document rather than as a separate request. `preload="auto"` decodes it up front so tapping the envelope starts playback with no buffering delay.
 - **Fonts**: `preconnect` + async stylesheet (`media="print" onload="this.media='all'"`, `<noscript>` fallback) + `display=swap`; only two families. The external CSS no longer blocks first paint / CSS image discovery.
 - **Intro-first network priority**: `<link rel="preload" as="image" fetchpriority="high">` for `envelope-body.svg` + `envelope-flap.svg`; the `.bg` `envelope-body.webp` is a normal CSS background. Hero art is in `data-src` (no request at parse) with `fetchpriority="low"`, and `loadHero()` only injects `src`s once the envelope face + flap have loaded (or on tap). `gsap.min.js` + `ScrollTrigger.min.js` are injected by `loadGsap()` at the same point (not in initial HTML). Result: the envelope's ~439 KB (body 180 KB + flap 171 KB + webp 88 KB) no longer competes with ~9.5 MB of hero art + scripts; under a 250 KB/s / 150 ms throttle the face completes ~2 s instead of ~4.6 s, and on normal connections the hero art loads right after in time for the envelope opening.
 - **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~171 KB, `envelope-body.svg` ~180 KB; gzip to ~106/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI), chapter 2 `scene-blush.webp` (~474 KB, 2048×3072; extracted from the 5.7 MB supplied SVG's embedded PNG), plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.hero-backdrop`, `.scene` and `.scene-front` share the same `scene.svg` URL; `.hero-backdrop-next` and `.scene-blush` share `scene-blush.webp` — the browser dedupes both requests.
@@ -578,8 +581,9 @@ Graceful degradation: on older browsers the envelope still works (viewport-unit 
 
 ```
 upgraded-memory/
-├── index.html          # everything (HTML + CSS + JS)
+├── index.html          # everything (HTML + CSS + JS + base64 background audio)
 ├── assets/
+│   ├── background.mp3      # source background track (also embedded in index.html; not requested at runtime)
 │   ├── envelope-body.svg   # face: petal field + vector mantra
 │   ├── envelope-body.webp  # original face bitmap, cropped for .bg
 │   ├── envelope-flap.svg   # flap: petal field + vector Ganesha
@@ -613,6 +617,7 @@ upgraded-memory/
 | Adjust hero story & panel copy | Edit `CONFIG.story` (newlines = hard lines) and `CONFIG.panel2*/panel3*`; re-check line wrapping on narrow stages |
 | Adjust story/chapter 2 pacing | Edit the `heroStoryTransition()` timeline positions/durations (typing `.45`/`stagger.amount .62`, story exit `1.32`, crossfade `1.42–2.22`, panels `2.25–3.15`, end hold `3.15–3.30`) or `.hero-wrap` height (`430svh` scroll distance; keep the ratio near ~130svh per timeline unit to preserve pacing) |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, and the story timeline |
+| Swap background track | Replace `assets/background.mp3`, then re-encode it into the `src="data:audio/mpeg;base64,…"` of `<audio id="bgm">` in `index.html` (`python3 -c "import base64;print(base64.b64encode(open('assets/background.mp3','rb').read()).decode())"`); keep the tag before the inline `<script>` and preserve `loop` |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
 ---
