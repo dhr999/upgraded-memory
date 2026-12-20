@@ -208,9 +208,10 @@ body.opened .invite{opacity:1;pointer-events:auto}
    centered text panels enter on the left/right halves with parallax layers.
    All layers start hidden; the scrubbed timeline (or nothing, with reduced
    motion) reveals them. */
-.hero-backdrop-next,.hero-art .scene-blush{opacity:0}
+.hero-backdrop-next,.hero-art .scene-blush,.hero-art .scene-page4{opacity:0}
 .hero-backdrop-next{will-change:opacity}
 .hero-art .scene-blush{will-change:opacity}
+.hero-art .scene-page4{will-change:opacity}
 .chapter2-veil{position:absolute;inset:0;background:#FFF8EC;opacity:0;pointer-events:none;will-change:opacity}
 .hero-panels{position:absolute;z-index:2;left:0;right:0;top:26%;padding:0 6cqw;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:5cqw;
@@ -300,6 +301,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
           <img class="balloon balloon-green" data-src="assets/hero/balloon-sage.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
           <img class="balloon balloon-blue" data-src="assets/hero/balloon-blue.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
           <img class="scene scene-blush" data-src="assets/hero/scene-blush.png" alt="" draggable="false" decoding="async" fetchpriority="low">
+          <img class="scene scene-page4" data-src="assets/page-4.png" alt="" draggable="false" decoding="async" fetchpriority="low">
           <div class="chapter2-veil"></div>
         </div>
 
@@ -466,6 +468,7 @@ function heroStoryTransition(){
     const backdropNext = document.querySelector('.hero-backdrop-next');
     const veil = document.querySelector('.chapter2-veil');
     const panels = document.querySelector('.hero-panels');
+    const scenePage4 = document.querySelector('.scene-page4');
     if (!wrap || !heroContent || !heroStory || !storyText) return;
 
     // Split the story into lines → words → characters. Words are inline-block
@@ -517,8 +520,14 @@ function heroStoryTransition(){
     const FADE_SECONDS = 1.5;     // real seconds for the text fade + scene crossfade at rest
     const FADE_END = 1.55;        // fade span ends; panels element triggers
     const PANEL_AT = FADE_END;    // trigger: left panel enters, then right panel
-    const PANEL_END = 2.28;       // panels span ends; end hold to total
+    const PANEL_END = 2.28;       // panels span ends; panels text starts exiting left next
     const PANEL_SECONDS = 1.5;    // real seconds per panel in the panels element
+    const TEXT_EXIT_SECONDS = 0.6;  // real seconds for the panels text exit to the left
+    const TEXT_EXIT_AT = PANEL_END; // trigger: panels text exits left before page-4
+    const TEXT_EXIT_END = TEXT_EXIT_AT + TEXT_EXIT_SECONDS;
+    const PAGE4_AT = TEXT_EXIT_END; // trigger: page-4.png soft-fades in after text exits
+    const PAGE4_SECONDS = 1.5;    // real seconds for the page-4 soft-fade at rest
+    const PAGE4_END = PAGE4_AT + PAGE4_SECONDS;
 
     let currentR = 0;    // latest raw timeline time from scroll progress
     let currentT = 0;    // latest effective (snapped) timeline time
@@ -593,6 +602,27 @@ function heroStoryTransition(){
       });
     }
 
+    // After the panels have entered, their text exits to the left so page-4
+    // lands on a clean scene instead of fading over visible copy. Like the
+    // other chapter elements it plays on its own at rest, floored by scroll
+    // across [TEXT_EXIT_AT, TEXT_EXIT_END] and snapping on auto-complete.
+    if (panelEls.length) {
+      addElement(TEXT_EXIT_AT, TEXT_EXIT_END, t => {
+        panelEls.forEach(panel => {
+          t.to(panel, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
+        });
+      });
+    }
+
+    // Page 4 — soft-fades page-4.png in over the finished panels as the final
+    // chapter. Like the panels element it plays on its own at rest, floored by
+    // scroll across [PAGE4_AT, PAGE4_END] and snapping on auto-complete.
+    if (scenePage4) {
+      addElement(PAGE4_AT, PAGE4_END, t => {
+        t.to(scenePage4, {opacity: 1, ease: 'none', duration: PAGE4_SECONDS}, 0);
+      });
+    }
+
     const mapTime = r => {
       let t = r;
       elements.forEach(el => {
@@ -638,7 +668,7 @@ function heroStoryTransition(){
         t < TYPE_AT ? 'true'
         : t < TYPE_END ? 'false'
         : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
-      if (panels) panels.setAttribute('aria-hidden', t >= PANEL_AT ? 'false' : 'true');
+      if (panels) panels.setAttribute('aria-hidden', t >= TEXT_EXIT_END ? 'true' : t >= PANEL_AT ? 'false' : 'true');
       tl.time(t);
     };
 
@@ -652,10 +682,13 @@ function heroStoryTransition(){
     // Phase 1 — the invitation copy exits to the left first.
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
 
-    // Phases 2–4 — typing, text fade + blue-scene crossfade and the panels
-    // element are the triggered elements defined above.
+    // Phases 2–6 — typing, text fade + blue-scene crossfade, the panels
+    // element, the panels text exit, and the page-4 soft-fade are the
+    // triggered elements defined above.
 
-    tl.to({}, {duration: 0.1}, PANEL_END);   // hold the finished chapter before release
+    tl.to({}, {duration: 0.1}, PANEL_END);   // hold after panels enter
+    tl.to({}, {duration: 0.1}, TEXT_EXIT_END); // hold after panels text exits
+    tl.to({}, {duration: 0.1}, PAGE4_END);   // hold after page-4 soft-fade completes
     total = tl.duration();
 
     // The timeline is built (and `total` is final) before the trigger is
