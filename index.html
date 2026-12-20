@@ -631,8 +631,9 @@ function heroStoryTransition(){
 
     // The hero story has three triggered elements: the story typing, the text
     // fade-out + blue-scene soft-fade as one element, and the two text panels
-    // on the blue scene as one element (both panels fade in and drift with
-    // their parallax layers in the same timeline). Each triggers when reached,
+    // on the blue scene as one element (left panel enters first, then the
+    // right panel, both with their parallax layers inside the same timeline).
+    // Each triggers
     // plays on its own at rest, is floored by scroll across its span so
     // rushing ahead rushes it, and snaps the next phase to the end of the
     // element when it auto-completes early (skipping only unused scroll).
@@ -643,9 +644,9 @@ function heroStoryTransition(){
     const TYPE_END = 0.75;        // typing span ends; fade + blue-scene element triggers
     const FADE_SECONDS = 1.5;     // real seconds for the text fade + scene crossfade at rest
     const FADE_END = 1.55;        // fade span ends; panels element triggers
-    const PANEL_AT = FADE_END;    // trigger: both panels fade/drift in
+    const PANEL_AT = FADE_END;    // trigger: left panel enters, then right panel
     const PANEL_END = 2.28;       // panels span ends; end hold to total
-    const PANEL_SECONDS = 1.5;    // real seconds for the panels element at rest
+    const PANEL_SECONDS = 1.5;    // real seconds per panel in the panels element
 
     let currentR = 0;    // latest raw timeline time from scroll progress
     let currentT = 0;    // latest effective (snapped) timeline time
@@ -696,19 +697,27 @@ function heroStoryTransition(){
     });
 
     const panelEls = panels ? gsap.utils.toArray('.hero-panels .panel') : [];
-    const plxBack = panels ? gsap.utils.toArray('.hero-panels .plx-back') : [];
-    const plxMid = panels ? gsap.utils.toArray('.hero-panels .plx-mid') : [];
-    const plxFront = panels ? gsap.utils.toArray('.hero-panels .plx-front') : [];
+    const panelData = panelEls.slice(0, 2).map(panel => ({
+      el: panel,
+      back: gsap.utils.toArray('.plx-back', panel),
+      mid: gsap.utils.toArray('.plx-mid', panel),
+      front: gsap.utils.toArray('.plx-front', panel)
+    }));
 
-    // Both panels on the blue scene are one triggered element: they fade in
-    // together and their depth layers drift once the chapter is reached (the
-    // drift lives in the element so an early snap never pops the parallax).
-    if (panelEls.length) {
+    // Both panels on the blue scene are one triggered element, but they enter
+    // in order: the left panel fades/drifts in first (0 → 1.5s), then the
+    // right panel (1.5 → 3s), all inside the same timeline so the whole
+    // sequence is one scroll element with one floor and one snap. The drift
+    // lives in the element so an early snap never pops the parallax.
+    if (panelData.length) {
       addElement(PANEL_AT, PANEL_END, t => {
-        t.to(panelEls, {opacity: 1, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
-        t.to(plxBack, {y: -80, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
-        t.to(plxMid, {y: -40, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
-        t.to(plxFront, {y: -20, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
+        panelData.forEach((panel, i) => {
+          const at = i * PANEL_SECONDS;
+          t.to(panel.el, {opacity: 1, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+          t.to(panel.back, {y: -80, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+          t.to(panel.mid, {y: -40, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+          t.to(panel.front, {y: -20, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+        });
       });
     }
 
