@@ -184,17 +184,16 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .hero-art .balloon-pink{left:2.8%;top:22.1%;width:14.4%}
 .hero-art .balloon-green{left:18.6%;top:29.9%;width:6.4%}
 .hero-art .balloon-blue{left:85.4%;top:23.8%;width:9.7%}
-.hero-content{position:absolute;z-index:2;left:50%;top:34.2%;transform:translateX(-50%);
-  width:90%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.hero-content{position:absolute;z-index:2;inset:0;
+  display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;align-items:center;
+  text-align:center;padding:0 5%}
+.hero-intro{grid-row:1;align-self:end;display:flex;flex-direction:column;align-items:center;
+  margin-bottom:clamp(10px,2cqw,22px)}
 .eyebrow{font:500 clamp(.83rem,1.45cqw,.99rem)/1.6 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#143f63}
 .occasion{font:400 clamp(1.35rem,3.7cqw,2.4rem)/1.3 var(--serif);color:var(--ink);margin-top:.2em;text-align:center}
-.names{font:400 clamp(3rem,12.2cqw,8rem)/1.25 var(--script);color:var(--navy);margin:.3em 0 .1em;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
+.names{grid-row:2;font:400 clamp(3rem,12.2cqw,8rem)/1.25 var(--script);color:var(--navy);margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
   text-shadow:0 1px 0 rgba(255,244,236,.4)}
 .names i{font:italic 400 .55em var(--serif);color:#23608f}
-.engaged{font:italic 500 clamp(1.35rem,3.7cqw,2.4rem)/1.2 var(--serif);color:var(--ink);margin-top:.12em}
-.divider{width:clamp(80px,18cqw,180px);height:1px;background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);margin:clamp(10px,1.7cqw,18px) auto}
-.when{font:500 clamp(.72rem,1.55cqw,.98rem)/1.7 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#143f63}
-.where{font:italic 400 clamp(1rem,2.05cqw,1.3rem) var(--serif);color:var(--ink);margin-top:2px}
 
 /* Hero story — scroll-triggered text transition (lines → words → chars) */
 .hero-story{position:absolute;z-index:2;left:50%;top:34.2%;transform:translateX(-50%);
@@ -227,16 +226,6 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .panel-text{font:400 clamp(.92rem,2.05cqw,1.2rem)/1.65 var(--serif);color:var(--ink);
   text-shadow:0 1px 0 rgba(255,249,238,.45)}
 .hero-panels .plx{will-change:transform}
-/* While the story is typing, hold it centered/full and keep chapter 2 at its
-   opening state even if the user scrolls ahead: the sequence must stay
-   story → exit/crossfade → panels. The class is removed when the typing
-   completes (or when scrolling returns below the typing trigger). */
-.hero.story-lock .hero-story{opacity:1!important;transform:translateX(-50%)!important}
-.hero.story-lock .hero-art .scene-blush,
-.hero.story-lock .hero-backdrop-next,
-.hero.story-lock .chapter2-veil,
-.hero.story-lock .hero-panels .panel{opacity:0!important}
-.hero.story-lock .hero-panels .plx{transform:none!important}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
 .cue{position:absolute;z-index:3;left:50%;bottom:10px;bottom:calc(10px + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
@@ -249,9 +238,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
 @container (max-width:520px){
   .eyebrow{font-size:.75rem;letter-spacing:.14em}
   .names{font-size:clamp(2.8rem,12.2cqw,8rem)}
-  .divider{margin:6px auto}
-  .when{letter-spacing:.16em}
-  .where{margin-top:0}
+  .hero-intro{margin-bottom:10px}
   .hero-panels{top:25%;padding:0 4.5cqw;column-gap:4cqw}
   .panel-kicker{font-size:.6rem;letter-spacing:.16em}
   .panel-title{font-size:clamp(1.495rem,7.02cqw,1.95rem)}
@@ -362,12 +349,11 @@ footer svg{width:30px;height:30px;margin-top:14px}
         </div>
 
         <div class="hero-content">
-          <p class="eyebrow rv" data-d=".1" data-bind="host"></p>
-          <p class="occasion rv" data-d=".2">Engagement of</p>
+          <div class="hero-intro">
+            <p class="eyebrow rv" data-d=".1" data-bind="host"></p>
+            <p class="occasion rv" data-d=".2">Engagement of</p>
+          </div>
           <h1 class="names rv" data-d=".3"><span data-bind="nameA"></span><i>&amp;</i><span data-bind="nameB"></span></h1>
-          <div class="divider rv" data-d=".6"></div>
-          <p class="when rv" data-d=".7"><span data-bind="dateShort"></span> · <span data-bind="time"></span></p>
-          <p class="where rv" data-d=".8" data-bind="place"></p>
         </div>
         <div class="hero-story" aria-hidden="true">
           <p class="story-text" data-bind="story" aria-hidden="true"></p>
@@ -600,7 +586,6 @@ function heroStoryTransition(){
 
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
     const wrap = document.querySelector('.hero-wrap');
-    const hero = document.querySelector('.hero');
     const heroContent = document.querySelector('.hero-content');
     const heroStory = document.querySelector('.hero-story');
     const storyText = document.querySelector('.story-text');
@@ -644,36 +629,33 @@ function heroStoryTransition(){
     // state immediately, so set every character explicitly before the scrub.
     gsap.set(chars, {opacity: 0, y: 9});
 
-    // The story typing is triggered, time-based: once the chapter is reached
-    // it runs on its own instead of tracking scroll 1:1. The scrubbed master
-    // timeline below drives the copy exit, the story exit, the blush
-    // crossfade, the panels and the parallax; the story exit and crossfade
-    // share the same scroll span so stopping on the first scene always holds
-    // the full story.
-    const TYPE_AT = 0.45;       // master-timeline time where the typing begins
-    const TYPE_SECONDS = 8;     // real seconds for the whole story to type in
-    const STORY_EXIT_AT = 0.5;  // scrubbed story exit + blush crossfade start
-    const STORY_EXIT_END = 1.3; // both complete here
-    const PANEL_AT = 1.33;      // panels + parallax start
-    const PANEL_ARIA_AT = 1.5;  // when panels are exposed to assistive tech
+    // The story typing is triggered and time-based when the reader rests on
+    // the chapter (TYPE_SECONDS), but it is also floored by scroll progress
+    // across TYPE_AT → STORY_EXIT_AT: if the user rushes ahead, the text
+    // rushes with them and finishes by STORY_EXIT_AT, so the story exit,
+    // blush crossfade and panels stay linear with scroll. The scrubbed master
+    // timeline below drives the copy exit, the story exit, the crossfade, the
+    // panels and the parallax; the story exit and crossfade share the same
+    // scroll span so stopping on the first scene holds the full story.
+    const TYPE_AT = 0.45;        // master-timeline time where the typing begins
+    const TYPE_SECONDS = 8;      // real seconds for the full story to type at rest
+    const STORY_EXIT_AT = 0.75;  // end of typing span; story exit + crossfade start
+    const STORY_EXIT_END = 1.55; // both complete here
+    const PANEL_AT = 1.55;       // panels + parallax start (snapped to crossfade end)
+    const PANEL_ARIA_AT = 1.7;   // when panels are exposed to assistive tech
 
     let typingStarted = false;
-    let typingDone = false;
-    let storyLocked = false;
-    let currentT = 0;
-
-    const setStoryLock = on => {
-      storyLocked = on;
-      if (hero) hero.classList.toggle('story-lock', on);
-      if (panels) panels.setAttribute('aria-hidden', (!on && currentT > PANEL_ARIA_AT) ? 'false' : 'true');
-    };
+    let snapPoint = null; // raw scroll time where auto-typing ended early
+    let currentR = 0;     // latest raw timeline time from scroll progress
+    let tl, total = 1;
 
     const typeTl = gsap.timeline({
       paused: true,
       onComplete: () => {
-        typingDone = true;
-        setStoryLock(false);
-        heroStory.setAttribute('aria-hidden', currentT >= STORY_EXIT_END ? 'true' : 'false');
+        // Typing auto-completed at rest before the user scrolled through the
+        // typing span: snap the soft exit/crossfade to this scroll position so
+        // the very next scroll starts it (no deadband).
+        if (currentR >= TYPE_AT && currentR < STORY_EXIT_AT) snapPoint = currentR;
       }
     });
     typeTl.to(chars, {
@@ -685,50 +667,59 @@ function heroStoryTransition(){
     const plxBack = panels ? gsap.utils.toArray('.hero-panels .plx-back') : [];
     const plxMid = panels ? gsap.utils.toArray('.hero-panels .plx-mid') : [];
     const plxFront = panels ? gsap.utils.toArray('.hero-panels .plx-front') : [];
-    let total = 1;
-    const syncState = self => {
-      const t = self.progress * total;
-      currentT = t;
-      if (panels) panels.setAttribute('aria-hidden', (!storyLocked && t > PANEL_ARIA_AT) ? 'false' : 'true');
 
-      if (t < TYPE_AT) {
-        // Back at the invitation copy: hide the story again so re-entering
-        // the chapter replays the typing.
+    const mapTime = r => {
+      if (snapPoint === null || r <= snapPoint) return r;
+      // Skip the unused part of the typing span while keeping the remaining
+      // timeline linear across the remaining scroll distance.
+      return STORY_EXIT_AT + ((r - snapPoint) / (total - snapPoint)) * (total - STORY_EXIT_AT);
+    };
+
+    const syncState = self => {
+      const r = self.progress * total;
+      currentR = r;
+      let t = r;
+
+      if (r < TYPE_AT) {
+        // Back at the invitation copy: clear any snap and hide the story again
+        // so re-entering the chapter replays the typing.
+        snapPoint = null;
         heroStory.setAttribute('aria-hidden', 'true');
-        setStoryLock(false);
         if (typingStarted) {
           typingStarted = false;
-          typingDone = false;
           typeTl.pause(0);
         }
-        return;
+      } else {
+        if (!typingStarted) {
+          typingStarted = true;
+          typeTl.play();
+        }
+        // Scrolling ahead within the typing span pushes the typing forward to
+        // match scroll (never rewinds it); at rest it keeps playing on its own.
+        const scrollType = Math.min(1, Math.max(0, (r - TYPE_AT) / (STORY_EXIT_AT - TYPE_AT)));
+        if (scrollType > typeTl.progress()) typeTl.progress(scrollType);
+        t = mapTime(r);
+        heroStory.setAttribute('aria-hidden', t >= STORY_EXIT_END ? 'true' : 'false');
       }
 
-      if (!typingStarted) {
-        typingStarted = true;
-        typingDone = false;
-        setStoryLock(true);
-        typeTl.play();
-      }
-
-      // Keep the story exposed while it is visible or while the typing lock
-      // holds it on screen even if the scroll is ahead of the exit.
-      heroStory.setAttribute('aria-hidden', (!typingDone || t < STORY_EXIT_END) ? 'false' : 'true');
+      if (panels) panels.setAttribute('aria-hidden', t > PANEL_ARIA_AT ? 'false' : 'true');
+      tl.time(t);
     };
 
     // No pin here: .hero is position:sticky inside .hero-wrap, so browser
-    // toolbars hiding/showing can never expose a gap. ScrollTrigger only
-    // scrubs the timeline across the wrapper's scroll distance. The timeline
-    // is built first so `total` is final before the trigger's first refresh.
-    const tl = gsap.timeline({paused: true});
+    // toolbars hiding/showing can never expose a gap. ScrollTrigger maps the
+    // wrapper's scroll distance through syncState (which applies the timing
+    // snap and sets tl.time directly). The timeline is built first so `total`
+    // is final before the trigger's first refresh.
+    tl = gsap.timeline({paused: true});
 
     // Phase 1 — the invitation copy and scroll cue exit to the left first.
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
     if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
 
-    // Phase 2 — the typing is typeTl above and runs independently of scroll;
-    // no spacer/hold here, so scrolling never enters a dead band after the
-    // copy exits.
+    // Phase 2 — the typing is typeTl above: auto-played at rest and pushed
+    // forward by scroll across TYPE_AT → STORY_EXIT_AT so rushing ahead
+    // rushes the text instead of locking the timeline.
     // Phase 3 — the story slides out as the blush scene soft-crossfades in
     // over the first scene (with a matching blurred backdrop for poster-mode
     // side bars and a faint cream veil to soften the hand-off). Both are
@@ -748,24 +739,19 @@ function heroStoryTransition(){
     // layers drift at different speeds for a scrubbed parallax effect.
     if (panelEls.length) {
       tl.to(panelEls, {opacity: 1, ease: 'none', duration: 0.35, stagger: 0.08}, PANEL_AT);
-      tl.to(plxBack, {y: -80, ease: 'none', duration: 0.9}, PANEL_AT);
-      tl.to(plxMid, {y: -40, ease: 'none', duration: 0.9}, PANEL_AT);
-      tl.to(plxFront, {y: -20, ease: 'none', duration: 0.9}, PANEL_AT);
+      tl.to(plxBack, {y: -80, ease: 'none', duration: 0.73}, PANEL_AT);
+      tl.to(plxMid, {y: -40, ease: 'none', duration: 0.73}, PANEL_AT);
+      tl.to(plxFront, {y: -20, ease: 'none', duration: 0.73}, PANEL_AT);
     }
-    tl.to({}, {duration: 0.15}, PANEL_AT + 0.9);   // hold the finished chapter before release
+    tl.to({}, {duration: 0.1}, PANEL_AT + 0.73);   // hold the finished chapter before release
     total = tl.duration();
 
     // The timeline is built (and `total` is final) before the trigger is
     // created, so the first refresh can map progress to the right time.
     ScrollTrigger.create({
-      animation: tl,
       trigger: wrap,
       start: 'top top',
       end: 'bottom bottom',
-      // Direct 1:1 linkage with scroll: the scrub tween's trailing ease on
-      // a long linear opacity ramp reads as stop-start when wheel/trackpad
-      // scrolling in bursts.
-      scrub: true,
       invalidateOnRefresh: true,
       onUpdate: syncState,
       onRefresh: syncState
