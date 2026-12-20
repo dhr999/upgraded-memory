@@ -629,33 +629,36 @@ function heroStoryTransition(){
     // state immediately, so set every character explicitly before the scrub.
     gsap.set(chars, {opacity: 0, y: 9});
 
-    // The story typing is triggered and time-based when the reader rests on
-    // the chapter (TYPE_SECONDS), but it is also floored by scroll progress
-    // across TYPE_AT → STORY_EXIT_AT: if the user rushes ahead, the text
-    // rushes with them and finishes by STORY_EXIT_AT, so the story exit,
-    // blush crossfade and panels stay linear with scroll. The scrubbed master
-    // timeline below drives the copy exit, the story exit, the crossfade, the
-    // panels and the parallax; the story exit and crossfade share the same
-    // scroll span so stopping on the first scene holds the full story.
+    // The story has two triggered elements: the typing (typeTl) and the text
+    // fade-out + blue-scene soft-fade (fadeTl). Each triggers when reached,
+    // plays on its own at rest, is floored by scroll across its span so
+    // rushing ahead rushes it, and snaps the next phase to the end of the
+    // element when it auto-completes early (skipping only unused scroll).
+    // The master timeline below owns the copy exit, the panels/parallax and
+    // the end hold.
     const TYPE_AT = 0.45;        // master-timeline time where the typing begins
     const TYPE_SECONDS = 8;      // real seconds for the full story to type at rest
-    const STORY_EXIT_AT = 0.75;  // end of typing span; story exit + crossfade start
-    const STORY_EXIT_END = 1.55; // both complete here
-    const PANEL_AT = 1.55;       // panels + parallax start (snapped to crossfade end)
+    const TYPE_END = 0.75;       // typing span ends; fade + blue-scene element triggers
+    const FADE_SECONDS = 1.5;    // real seconds for the text fade + scene crossfade at rest
+    const FADE_END = 1.55;       // fade span ends; panels + parallax trigger
+    const PANEL_AT = FADE_END;   // panels + parallax start (snapped to fade end)
     const PANEL_ARIA_AT = 1.7;   // when panels are exposed to assistive tech
 
     let typingStarted = false;
-    let snapPoint = null; // raw scroll time where auto-typing ended early
-    let currentR = 0;     // latest raw timeline time from scroll progress
+    let fadeStarted = false;
+    let typeSnap = null; // raw scroll where auto-typing ended -> fade trigger
+    let fadeSnap = null; // raw scroll where auto-fade ended -> panels trigger
+    let currentR = 0;    // latest raw timeline time from scroll progress
+    let currentT = 0;    // latest effective (snapped) timeline time
     let tl, total = 1;
 
     const typeTl = gsap.timeline({
       paused: true,
       onComplete: () => {
         // Typing auto-completed at rest before the user scrolled through the
-        // typing span: snap the soft exit/crossfade to this scroll position so
-        // the very next scroll starts it (no deadband).
-        if (currentR >= TYPE_AT && currentR < STORY_EXIT_AT) snapPoint = currentR;
+        // typing span: snap the fade element to this scroll position so the
+        // very next scroll starts it (no deadband).
+        if (currentT >= TYPE_AT && currentT < TYPE_END) typeSnap = {r: currentR, c: TYPE_END};
       }
     });
     typeTl.to(chars, {
@@ -663,32 +666,69 @@ function heroStoryTransition(){
       stagger: {amount: TYPE_SECONDS - 0.05}
     }, 0);
 
+    const fadeTl = gsap.timeline({
+      paused: true,
+      onComplete: () => {
+        // The text fade + blue-scene soft-fade auto-completed at rest before
+        // the user scrolled through its span: snap the panels to this scroll
+        // position so the very next scroll starts them (no deadband).
+        if (currentT >= TYPE_END && currentT < FADE_END) fadeSnap = {r: currentR, c: FADE_END};
+        heroStory.setAttribute('aria-hidden', 'true');
+      }
+    });
+    // The text exit and the blue-scene crossfade are a single element sharing
+    // the full FADE_SECONDS so the story never lingers half-faded on the
+    // still-pink scene.
+    fadeTl.to(heroStory, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: FADE_SECONDS}, 0);
+    if (sceneNext && backdropNext) {
+      fadeTl.to(sceneNext, {opacity: 1, ease: 'none', duration: FADE_SECONDS}, 0);
+      fadeTl.to(backdropNext, {opacity: 1, ease: 'none', duration: FADE_SECONDS}, 0);
+    }
+    if (veil) {
+      fadeTl.to(veil, {opacity: 0.2, ease: 'sine.out', duration: FADE_SECONDS / 2}, 0);
+      fadeTl.to(veil, {opacity: 0, ease: 'sine.in', duration: FADE_SECONDS / 2}, FADE_SECONDS / 2);
+    }
+
     const panelEls = panels ? gsap.utils.toArray('.hero-panels .panel') : [];
     const plxBack = panels ? gsap.utils.toArray('.hero-panels .plx-back') : [];
     const plxMid = panels ? gsap.utils.toArray('.hero-panels .plx-mid') : [];
     const plxFront = panels ? gsap.utils.toArray('.hero-panels .plx-front') : [];
 
     const mapTime = r => {
-      if (snapPoint === null || r <= snapPoint) return r;
-      // Skip the unused part of the typing span while keeping the remaining
-      // timeline linear across the remaining scroll distance.
-      return STORY_EXIT_AT + ((r - snapPoint) / (total - snapPoint)) * (total - STORY_EXIT_AT);
+      let t = r;
+      if (typeSnap && r > typeSnap.r) {
+        // Skip the unused part of the typing span while keeping the remaining
+        // timeline linear across the remaining scroll distance.
+        t = typeSnap.c + ((r - typeSnap.r) / (total - typeSnap.r)) * (total - typeSnap.c);
+      }
+      if (fadeSnap && r > fadeSnap.r) {
+        // Same for the unused part of the fade/crossfade span once the panels
+        // have snapped to the end of the fade element.
+        t = fadeSnap.c + ((r - fadeSnap.r) / (total - fadeSnap.r)) * (total - fadeSnap.c);
+      }
+      return t;
     };
 
     const syncState = self => {
       const r = self.progress * total;
       currentR = r;
-      let t = r;
+      const t = mapTime(r);
+      currentT = t;
 
-      if (r < TYPE_AT) {
-        // Back at the invitation copy: clear any snap and hide the story again
-        // so re-entering the chapter replays the typing.
-        snapPoint = null;
-        heroStory.setAttribute('aria-hidden', 'true');
+      if (t < TYPE_AT) {
+        // Back at the invitation copy: reset both elements and clear the snaps
+        // so re-entering the chapter replays typing and then the fade.
+        typeSnap = null;
+        fadeSnap = null;
         if (typingStarted) {
           typingStarted = false;
           typeTl.pause(0);
         }
+        if (fadeStarted) {
+          fadeStarted = false;
+          fadeTl.pause(0);
+        }
+        heroStory.setAttribute('aria-hidden', 'true');
       } else {
         if (!typingStarted) {
           typingStarted = true;
@@ -696,10 +736,29 @@ function heroStoryTransition(){
         }
         // Scrolling ahead within the typing span pushes the typing forward to
         // match scroll (never rewinds it); at rest it keeps playing on its own.
-        const scrollType = Math.min(1, Math.max(0, (r - TYPE_AT) / (STORY_EXIT_AT - TYPE_AT)));
+        const scrollType = Math.min(1, Math.max(0, (t - TYPE_AT) / (TYPE_END - TYPE_AT)));
         if (scrollType > typeTl.progress()) typeTl.progress(scrollType);
-        t = mapTime(r);
-        heroStory.setAttribute('aria-hidden', t >= STORY_EXIT_END ? 'true' : 'false');
+
+        if (t < TYPE_END) {
+          // Before the fade element's trigger: keep it reset so scrolling back
+          // into the typing span replays the fade on the way forward again.
+          if (fadeStarted) {
+            fadeStarted = false;
+            fadeTl.pause(0);
+          }
+          fadeSnap = null;
+          heroStory.setAttribute('aria-hidden', 'false');
+        } else {
+          if (!fadeStarted) {
+            fadeStarted = true;
+            fadeTl.play();
+          }
+          // Same scroll floor as the typing: rushing ahead through the fade
+          // span rushes the text fade and blue-scene crossfade (never rewinds).
+          const scrollFade = Math.min(1, Math.max(0, (t - TYPE_END) / (FADE_END - TYPE_END)));
+          if (scrollFade > fadeTl.progress()) fadeTl.progress(scrollFade);
+          heroStory.setAttribute('aria-hidden', fadeTl.progress() >= 1 ? 'true' : 'false');
+        }
       }
 
       if (panels) panels.setAttribute('aria-hidden', t > PANEL_ARIA_AT ? 'false' : 'true');
@@ -709,7 +768,7 @@ function heroStoryTransition(){
     // No pin here: .hero is position:sticky inside .hero-wrap, so browser
     // toolbars hiding/showing can never expose a gap. ScrollTrigger maps the
     // wrapper's scroll distance through syncState (which applies the timing
-    // snap and sets tl.time directly). The timeline is built first so `total`
+    // snaps and sets tl.time directly). The timeline is built first so `total`
     // is final before the trigger's first refresh.
     tl = gsap.timeline({paused: true});
 
@@ -717,23 +776,8 @@ function heroStoryTransition(){
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
     if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
 
-    // Phase 2 — the typing is typeTl above: auto-played at rest and pushed
-    // forward by scroll across TYPE_AT → STORY_EXIT_AT so rushing ahead
-    // rushes the text instead of locking the timeline.
-    // Phase 3 — the story slides out as the blush scene soft-crossfades in
-    // over the first scene (with a matching blurred backdrop for poster-mode
-    // side bars and a faint cream veil to soften the hand-off). Both are
-    // scrubbed across the same span so a stopped scroll never leaves the
-    // story faded on the still-pink first scene.
-    tl.to(heroStory, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.8}, STORY_EXIT_AT);
-    if (sceneNext && backdropNext) {
-      tl.to(sceneNext, {opacity: 1, ease: 'none', duration: 0.8}, STORY_EXIT_AT);
-      tl.to(backdropNext, {opacity: 1, ease: 'none', duration: 0.8}, STORY_EXIT_AT);
-    }
-    if (veil) {
-      tl.to(veil, {opacity: 0.2, ease: 'sine.out', duration: 0.4}, STORY_EXIT_AT);
-      tl.to(veil, {opacity: 0, ease: 'sine.in', duration: 0.4}, STORY_EXIT_AT + 0.4);
-    }
+    // Phases 2–3 — typing (typeTl) and the text fade + blue-scene crossfade
+    // (fadeTl) are the two triggered elements defined above.
 
     // Phase 4 — panels _2 and _3 fade in on each half, while their depth
     // layers drift at different speeds for a scrubbed parallax effect.
