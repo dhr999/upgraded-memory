@@ -47,20 +47,14 @@ index.html
 │       │       ├── .hero-content — centered intro + names (exits left on scroll)
 │       │       ├── .hero-story — 4-line story (types in, then exits left)
 │       │       └── .hero-panels — chapter 2 blush scene + two parallax panels
-│       ├── <section class="details"> — date / time / venue cards
-│       ├── <section class="dresscode"> — coastal chic note
-│       ├── <section class="rsvp"> — WhatsApp / email RSVP form
-│       └── <footer> — monogram + note
-├── <audio id="bgm" loop preload="auto"> — base64 data-URI copy of assets/background.mp3
+│   └── <audio id="bgm" loop preload="auto"> — base64 data-URI copy of assets/background.mp3
 └── <script> — all JS inline at end of body
     ├── CONFIG / TXT objects (single source of truth for copy, incl. story + panel 2/3 text)
     ├── data-bind hydration (declarative text injection)
     ├── intro sequence (starts bgm on tap/key) + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
     ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
     ├── hero story transition (ScrollTrigger progress → timeline time: copy exits → triggered 8s story typing (scroll-floored; snaps fade element to typing end at rest) → triggered 1.5s text fade + blush scene crossfade (scroll-floored; snaps panels to fade end at rest) → triggered panels fade/drift on blue screen (scroll-floored; left panel first then right, both in one element; snaps end hold at rest) → end hold, no pin)
-    ├── IntersectionObserver scroll-reveal (.rv → .rv.in)
-    ├── calendar .ics generator
-    └── RSVP form → WhatsApp / mailto deep links
+    └── IntersectionObserver scroll-reveal (.rv → .rv.in)
 
 dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendor/ScrollTrigger.min.js
 ```
@@ -323,7 +317,6 @@ pinned.
         <div class="sr-only">…plain-text copies of both panels…</div>
       </div>
     </div>
-    <a class="cue" href="#details">Scroll…</a>
   </header>
 </div>
 ```
@@ -341,7 +334,6 @@ pinned.
 - `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
 - `.hero-content` — `inset:0`, full-stage 3-row grid (`1fr auto 1fr`) with centered items; `.hero-intro` (eyebrow `Please join us…` + occasion `Engagement of`) sits in row 1 bottom-aligned above the names, and `.names` sits in row 2 so it is exactly centered both horizontally and vertically. There is no divider/date/venue in the hero. GSAP owns the exit transform (no CSS transform on the element): `xPercent:0 → -170` (fully past the left edge).
 - `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(1.1rem,2.2cqw,1.5rem)/1.7`; `.story-line` blocks preserve the four hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
-- `.cue` — absolute sibling of `.hero-stage` inside `.hero`; translucent cream pill (`rgba(255,247,240,.74)` + backdrop blur) with `nudge` animation. `bottom:calc(10px + 100lvh - 100dvh)` keeps it 10px above the *visible* viewport bottom while the hero itself spans `100lvh` (toolbar visible or hidden).
 
 **Overlay placement (locked in % of the 2:3 stage)**
 
@@ -416,7 +408,7 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   hold; the story typing, the text fade + blue-scene crossfade, and the
   panels element (both text boxes) are three separate triggered timelines:
   - `0 → 0.4`: `.hero-content` exits left (`xPercent:-170`, `opacity:0`,
-    `ease:'power1.in'`) and `.cue` fades (`autoAlpha:0`, at `0.08`).
+    `ease:'power1.in'`).
   - `0.45 → 0.75`: the typing element trigger/span (`TYPE_AT → TYPE_END`);
     the typing is floored by scroll progress across this span, so scrolling
     ahead rushes the text instead of stalling, and there is no dead band
@@ -517,78 +509,11 @@ and `petal-{1,2,3}.svg` are processed and trimmed but **not placed** in the
 hero yet — the scene plate already carries corner florals, and these are for
 the later component-animation step.
 
-### Details (`.details`)
-Three side-by-side cards (date / time / venue) with `data-bind` hydration.
-
-### Dress Code (`.dresscode`)
-Single column, script + serif mix.
-
-### RSVP (`.rsvp`)
-- Form with name + guest count
-- Two buttons (`data-a="yes"`, `data-a="no"`)
-- On submit → constructs WhatsApp deep link (if `CONFIG.whatsapp`) or `mailto:` with prefilled message
-- No backend — entirely client-side deep link
-
----
-
-## Content Configuration
-
-All copy lives in two objects at the top of the script block:
-
-```js
-const CONFIG = {
-  nameA: "Sofia",
-  nameB: "Luca",
-  host: "Please join us in celebrating the",
-  date: "2027-02-20T18:30:00",        // ISO local
-  timeNote: "Doors open at golden hour",
-  venue: "Villa Rosa",
-  address: "Via Marina 12, Positano, Italy",
-  place: "Amalfi Coast, Italy",
-  rsvpBy: "31 January 2027",
-  rsvpEmail: "you@example.com",
-  whatsapp: "",                        // e.g. "447700900123" (no +)
-  dressTitle: "Coastal chic",
-  dressText: "Think linen, silk and sea breezes — heritage plum, dusty rose and a touch of saffron…",
-  story: `In Vadodara, our paths remained apart,
-Till fate brought two wandering hearts to the UK.
-One Sunday, at eleven, began a story written in the stars.
-And little did we know, that moment held a universe yet to unfold.`,
-  panel2Kicker: "",
-  panel2Title: "Sofia",
-  panel2Text: "Join us for laughter, music and warm company as our two families come together beside the water.",
-  panel3Kicker: "",
-  panel3Title: "Luca",
-  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember."
-};
-
-const TXT = {
-  host: CONFIG.host,
-  nameA: CONFIG.nameA,
-  nameB: CONFIG.nameB,
-  weekday: "Saturday",
-  dateShort: "20 Feb 2027",
-  dateRest: "20th February 2027",
-  time: "18:30",
-  timeNote: CONFIG.timeNote,
-  venue: CONFIG.venue,
-  address: CONFIG.address,
-  place: CONFIG.place,
-  rsvpBy: CONFIG.rsvpBy,
-  dressTitle: CONFIG.dressTitle,
-  dressText: CONFIG.dressText,
-  story: CONFIG.story
-};
-```
-
-Elements with `data-bind="key"` are hydrated once on load:
-```js
-document.querySelectorAll('[data-bind]').forEach(el => {
-  el.textContent = TXT[el.dataset.bind] ?? '';
-});
-```
-
----
+### Hero story & panels (content)
+The hero is the whole page: after the blue scene finishes, the view ends at
+the panels on the blush screen. There is no lower page — no Details, Dress
+Code, RSVP or footer section. `CONFIG` holds only the hero copy: the couple's
+names, the host line, the 4-line story, and the two chapter-2 panel captions.
 
 ## Adding / Changing Content
 
@@ -605,7 +530,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 
 - `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story/chapter-2 timeline is not created (normal hero copy stays visible; story, blush scene and panels stay hidden).
 - Hero story & panels: `.hero-story` is `aria-hidden="true"` before the typing trigger and after the fade element completes (exposed while the story is visible, including while typing or fading is rushed ahead by scroll), and `.hero-panels` is `aria-hidden="true"` until the panels element's trigger (`t >= 1.55`); visible animated text is `aria-hidden="true"` and `.sr-only` plain-text copies carry each chapter for screen readers.
-- Semantic HTML: `<section aria-label>`, `<button role="button" tabindex="0">`, `aria-label` on interactive elements.
+- Semantic HTML: `<button role="button" tabindex="0">`, `aria-label` on interactive elements.
 - Focus styles preserved (`outline:none` only with custom `:focus-visible` equivalent via `-webkit-tap-highlight-color`).
 - Color contrast: all text on backgrounds meets WCAG AA (plum on parchment/cream, cream on plum).
 
@@ -676,9 +601,6 @@ upgraded-memory/
 | Task | How |
 |------|-----|
 | Change couple names | Edit `CONFIG.nameA` / `CONFIG.nameB` |
-| Change date | Edit `CONFIG.date` (ISO) + `TXT.dateShort` / `TXT.weekday` |
-| Change venue | Edit `CONFIG.venue` / `CONFIG.address` / `CONFIG.place` |
-| Enable WhatsApp RSVP | Set `CONFIG.whatsapp = "447700900123"` (country code, no +) |
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
 | Swap hero art | Replace `assets/hero/*.svg`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour and regenerate `assets/hero/scene-blur.webp` (192×288, cover, blur/brightness/saturation baked in) |
 | Swap chapter 2 art | Replace `assets/hero/scene-blush.webp` (keep 2:3 with a clear sky pocket in the upper half); regenerate `assets/hero/scene-blush-blur.webp` (192×288, cover, blur/brightness/saturation baked in) from it |
@@ -687,7 +609,6 @@ upgraded-memory/
 | Adjust story/chapter 2 pacing | Edit the `heroStoryTransition()` constants: `TYPE_AT` (0.45 typing trigger), `TYPE_SECONDS` (8s typing at rest), `TYPE_END` (0.75 end of typing span; fade + blue-scene trigger), `FADE_SECONDS` (1.5s text fade + crossfade at rest), `FADE_END` (1.55 end of fade span; panels element triggers), `PANEL_AT` (`FADE_END`; panels element triggers, left panel then right), `PANEL_END` (2.28 end of panels span), `PANEL_SECONDS` (1.5s per panel — 3s total for the panels timeline at rest, left 0→1.5s then right 1.5→3s), copy exit `0–0.4`, end hold `2.28–2.38`. Keep `.hero-wrap` `310svh` / pace near ~130svh per timeline unit. `syncState` sets `tl.time()` directly from scroll progress and `mapTime()` applies each element's snap after it auto-completes at rest, so the next scroll starts the next element with no dead band; all three story/chapter-2 elements are time-based at rest but floored by scroll progress across their spans (`TYPE_AT → TYPE_END`, `TYPE_END → FADE_END`, `PANEL_AT → PANEL_END`) so rushing ahead rushes them. Keep element spans within `total` (master duration is the hold tween at `PANEL_END` + 0.1) |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, `TYPE_SECONDS`, `FADE_SECONDS`, `PANEL_SECONDS` and the scrubbed timeline positions/durations in `heroStoryTransition()` |
 | Swap background track | Replace `assets/background.mp3`, then re-encode it into the `src="data:audio/mpeg;base64,…"` of `<audio id="bgm">` in `index.html` (`python3 -c "import base64;print(base64.b64encode(open('assets/background.mp3','rb').read()).decode())"`); keep the tag before the inline `<script>` and preserve `loop` |
-| Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
 ---
 
