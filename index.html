@@ -191,7 +191,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
   margin-bottom:clamp(10px,2cqw,22px)}
 .eyebrow{font:500 clamp(.83rem,1.45cqw,.99rem)/1.6 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#143f63}
 .occasion{font:400 clamp(1.35rem,3.7cqw,2.4rem)/1.3 var(--serif);color:var(--ink);margin-top:.2em;text-align:center}
-.names{grid-row:2;font:400 clamp(3rem,12.2cqw,8rem)/1.25 var(--script);color:var(--navy);margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
+.names{grid-row:2;margin-top:clamp(30px,8cqw,120px);font:400 clamp(3rem,12.2cqw,8rem)/1.25 var(--script);color:var(--navy);margin:0 clamp(0,5cqw,40px);display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
   text-shadow:0 1px 0 rgba(255,244,236,.4)}
 .names i{font:italic 400 .55em var(--serif);color:#23608f}
 
@@ -226,6 +226,14 @@ body.opened .invite{opacity:1;pointer-events:auto}
   margin:clamp(8px,1.4cqw,14px) auto}
 .panel-text{font:400 clamp(.92rem,2.05cqw,1.2rem)/1.65 var(--serif);color:var(--ink);
   text-shadow:0 1px 0 rgba(255,249,238,.45)}
+.save-the-date{position:absolute;z-index:2;left:50%;top:14%;transform:translate(-50%,0);
+  width:90%;max-width:640px;text-align:center;opacity:0;pointer-events:none}
+.std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--plum);margin:0}
+.std-divider{width:clamp(48px,10cqw,96px);height:1px;
+  background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);
+  margin:clamp(8px,1.4cqw,14px) auto}
+.std-date{font:400 clamp(1rem,3cqw,1.5rem)/1.6 var(--serif);color:var(--ink);
+  margin:0;letter-spacing:.12em}
 .hero-panels .plx{will-change:transform}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
@@ -239,6 +247,9 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .panel-title{font-size:clamp(1.495rem,7.02cqw,1.95rem)}
   .panel-rule{width:44px;margin:7px auto}
   .panel-text{font-size:clamp(.85rem,2.9cqw,.95rem);line-height:1.6}
+  .save-the-date{top:12%}
+  .std-text{font-size:1.4rem}
+  .std-date{font-size:clamp(.85rem,2.9cqw,1rem)}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -338,6 +349,11 @@ body.opened .invite{opacity:1;pointer-events:auto}
             <p data-bind="panel3Text"></p>
           </div>
         </div>
+        <div class="save-the-date" aria-hidden="true">
+          <p class="std-text" data-bind="saveTheDate">Save the Date</p>
+          <div class="std-divider"></div>
+          <p class="std-date" data-bind="saveDate">17 . 01 . 2027</p>
+        </div>
       </div>
     </header>
   </div>
@@ -361,7 +377,10 @@ And little did we know, that moment held a universe yet to unfold.`,
   panel2Text: "Join us for laughter, music and warm company as our two families come together beside the water.",
   panel3Kicker: "",
   panel3Title: "Luca",
-  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember."
+  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember.",
+  // Save the date on the blush page
+  saveTheDate: "Save the Date",
+  saveDate: "17 . 01 . 2027"
 };
 
 /* ═══════ bindings ═══════ */
@@ -469,6 +488,7 @@ function heroStoryTransition(){
     const veil = document.querySelector('.chapter2-veil');
     const panels = document.querySelector('.hero-panels');
     const scenePage4 = document.querySelector('.scene-page4');
+    const std = document.querySelector('.save-the-date');
     if (!wrap || !heroContent || !heroStory || !storyText) return;
 
     // Split the story into lines → words → characters. Words are inline-block
@@ -573,6 +593,9 @@ function heroStoryTransition(){
         t.to(veil, {opacity: 0.2, ease: 'sine.out', duration: FADE_SECONDS / 2}, 0);
         t.to(veil, {opacity: 0, ease: 'sine.in', duration: FADE_SECONDS / 2}, FADE_SECONDS / 2);
       }
+      if (std) {
+        t.to(std, {opacity: 1, ease: 'power1.out', duration: FADE_SECONDS * 0.6}, 0);
+      }
     }, () => {
       heroStory.setAttribute('aria-hidden', 'true');
     });
@@ -669,6 +692,7 @@ function heroStoryTransition(){
         : t < TYPE_END ? 'false'
         : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
       if (panels) panels.setAttribute('aria-hidden', t >= TEXT_EXIT_END ? 'true' : t >= PANEL_AT ? 'false' : 'true');
+      if (std) std.setAttribute('aria-hidden', t < TYPE_END ? 'true' : 'false');
       tl.time(t);
     };
 
