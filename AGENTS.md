@@ -42,7 +42,7 @@ index.html
 │   │   │   └── <div class="flap">  → <img>                    assets/envelope-flap.svg
 │   │   └── <p class="hint">Tap to open</p>
 │   └── <main class="invite"> — the invitation page
-│       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 430svh)
+│       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 310svh)
 │       │   └── <header class="hero"> — sticky illustrated 2:3 scene stage + overlays,
 │       │       ├── .hero-content — names/date/venue (exits left on scroll)
 │       │       ├── .hero-story — 4-line story (types in, then exits left)
@@ -57,7 +57,7 @@ index.html
     ├── data-bind hydration (declarative text injection)
     ├── intro sequence (starts bgm on tap/key) + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
     ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
-    ├── hero story transition (ScrollTrigger scrub: copy exits → typewriter story → story exits + blush scene crossfade → parallax panels, no pin)
+    ├── hero story transition (ScrollTrigger scrub: copy exits → triggered 8s story typing → scrubbed story exit + blush scene crossfade → parallax panels, no pin)
     ├── IntersectionObserver scroll-reveal (.rv → .rv.in)
     ├── calendar .ics generator
     └── RSVP form → WhatsApp / mailto deep links
@@ -286,10 +286,12 @@ swaying via GSAP at independent rhythms.
 All copy lives inside `.hero-stage` over a clear sky pocket; nothing in JS
 draws or measures the art.
 The hero is **CSS-sticky inside `.hero-wrap`** and doubles as a scroll-driven
-four-phase transition: the invitation copy exits left, a four-line story types
-itself in, the story exits left while the scene crossfades to the blush arch
-plate, and two text panels enter on the left/right halves with parallax depth
-layers — all while the hero stays pinned.
+four-phase transition: the invitation copy exits left (scrubbed), a four-line
+story types itself in over ~8s once triggered, the story slides out as the
+scene crossfades to the blush arch plate (scrubbed together so a stopped
+scroll keeps a coherent frame — full story on the first scene), and two text
+panels enter on the left/right halves with parallax depth layers (scrubbed)
+— all while the hero stays pinned.
 
 **Markup**
 ```html
@@ -325,7 +327,7 @@ layers — all while the hero stays pinned.
 ```
 
 **Layout & responsive**
-- `.hero-wrap` — `height:calc(100vh + 430vh); height:calc(100lvh + 430svh)`. It supplies the scroll distance (430svh) for the sticky hero; across the ~3.3-unit timeline that keeps the original ~130svh per unit pace. There is **no JS pin** and no ScrollTrigger pin-spacer.
+- `.hero-wrap` — `height:calc(100vh + 310vh); height:calc(100lvh + 310svh)`. It supplies the scroll distance (310svh) for the sticky hero; across the ~2.38-unit timeline that keeps the original ~130svh per unit pace. There is **no JS pin** and no ScrollTrigger pin-spacer.
 - `.hero` — `position:sticky; top:0; height:var(--sh)` with `--sh:100lvh`; flex-centered, `overflow:hidden`, `isolation:isolate`, pink fallback `#e7a5bb`. Sizing to `100lvh` (large viewport, toolbars hidden) means when mobile browser bars slide away mid-scroll the already-tall hero covers the taller viewport — no white gap at the bottom and no layout jump. `--sw` / `--sh` define the stage size:
   - narrower than 2:3 (phones): `--sw:100vw; --sh:100lvh` — the stage is the full viewport and `.scene` `object-fit: cover` fills it edge to edge, cropping the art's side margins only (no letterbox bands, no mask fade).
   - 2:3 and wider (`@media (min-aspect-ratio:2/3)`): `--sh:max(100lvh,640px); --sw:calc(var(--sh)*2/3)`.
@@ -401,34 +403,62 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   `gsap.set(chars, {opacity:0, y:9})`. Use `gsap.set` + `tl.to(chars, …)` —
   a staggered `fromTo` only renders the first target's start state
   immediately and leaves the rest visible.
-- Timeline `tl` is scrubbed by ScrollTrigger on `.hero-wrap`
+- The master timeline `tl` is scrubbed by ScrollTrigger on `.hero-wrap`
   (`start:'top top'`, `end:'bottom bottom'`, `scrub:true` for direct 1:1
   linkage with scroll — a numeric scrub like `scrub:1` adds GSAP's trailing
   catch-up ease, which reads as stop-start on long linear ramps;
   `invalidateOnRefresh:true`) with **no `pin`** — `.hero` is CSS-sticky, so
-  browser toolbars changing viewport height can never expose a gap:
+  browser toolbars changing viewport height can never expose a gap. It is
+  built paused first, `total = tl.duration()` is taken, then
+  `ScrollTrigger.create({animation: tl, …})` is attached so the first refresh
+  maps progress against the final duration:
   - `0 → 0.4`: `.hero-content` exits left (`xPercent:-170`, `opacity:0`,
     `ease:'power1.in'`) and `.cue` fades (`autoAlpha:0`, at `0.08`).
-  - `0.45 → ~1.12`: characters type in (`opacity:1, y:0, duration:.05,
-    stagger:{amount:.62}` — 176 chars over ~0.62 timeline units).
-  - `1.12 → 1.32`: brief hold on the finished story.
-  - `1.32 → 1.74`: `.hero-story` exits left (`xPercent:-170`, `opacity:0`,
-    `ease:'power1.in'`).
-  - `1.42 → 2.22`: soft crossfade to the blush scene — `.scene-blush` fades
-    `opacity:0 → 1` (ease `none`); `.hero-backdrop-next` fades `opacity:0 → 1`
-    in sync; `.chapter2-veil` rises to `opacity:.2` (`1.42 → 1.82`) and back
-    to `0` (`1.82 → 2.22`).
-  - `2.25 → 2.68`: both `.panel`s fade in (`opacity:0 → 1`, duration `.35`,
+  - `0.45`: typing trigger (`TYPE_AT`); no reserved spacer — the scrubbed
+    timeline moves straight into the story exit/crossfade, so there is no
+    dead band after the copy exits.
+  - `0.5 → 1.3`: the story slides out (`xPercent:-170`, `opacity:0`,
+    `ease:'power1.in'`) while the soft crossfade to the blush scene runs —
+    `.scene-blush` fades `opacity:0 → 1` (ease `none`); `.hero-backdrop-next`
+    fades `opacity:0 → 1` in sync; `.chapter2-veil` rises to `opacity:.2`
+    (`0.5 → 0.9`) and back to `0` (`0.9 → 1.3`). The story exit and crossfade
+    share the same scrubbed span, so stopping on the first scene always shows
+    the full story (never a half-faded story on the still-pink background).
+  - `1.33 → 1.76`: both `.panel`s fade in (`opacity:0 → 1`, duration `.35`,
     `stagger:.08`).
-  - `2.25 → 3.15`: parallax layers drift `y:0 → −80` (`.plx-back`),
+  - `1.33 → 2.23`: parallax layers drift `y:0 → −80` (`.plx-back`),
     `−40` (`.plx-mid`), `−20` (`.plx-front`) with `ease:'none'`.
-  - `3.15 → 3.30`: hold on the finished panels before the wrapper releases.
-- `scrollTrigger.onUpdate` / `onRefresh` map progress to timeline time
-  (`t = progress * tl.duration()`) and toggle `aria-hidden`: `.hero-story` is
-  exposed for `t` in `(.42, 1.6)`, `.hero-panels` for `t > 2.4`, so screen
-  readers get the `.sr-only` copies only while each chapter is on screen.
-- Reversing scroll restores the hero copy, story and first scene; everything is
-  timeline-driven, so there is no one-shot cleanup.
+  - `2.23 → 2.38`: hold on the finished panels before the wrapper releases.
+- The story typing is a separate **triggered, time-based** timeline driven
+  from `syncState` (`t = progress * tl.duration()`), not from the scrub:
+  - `typeTl` (`TYPE_SECONDS = 8`, `duration:.05`,
+    `stagger:{amount: TYPE_SECONDS - .05}` — 176 chars over ~8s) starts once
+    when `t >= 0.45` (`TYPE_AT`). The story types in on its own with scroll
+    idle.
+  - The story exit is NOT a separate time-based timeline: it lives in the
+    scrubbed master timeline (`0.5 → 1.3`) coupled to the crossfade, so
+    scrolling back reverses it 1:1 and stopping anywhere holds the frame.
+  - Dropping below `0.45` resets the typing (`typeTl.pause(0)` hides the
+    characters) so re-entering the chapter replays the typing.
+  - Chapter 2 gating: while the story is typing, the hero gets `story-lock`
+    (CSS forces `.hero-story` centered/full — `opacity:1`,
+    `transform:translateX(-50%)` — and holds `.scene-blush`,
+    `.hero-backdrop-next`, `.chapter2-veil` and `.hero-panels .panel` at
+    `opacity:0` with parallax layers at `transform:none`), so scrolling ahead
+    cannot crossfade the scene or reveal panels before the typing finishes.
+    `typeTl` `onComplete` removes the lock (revealing the scrubbed
+    crossfade/panels at the current scroll state); resetting below the typing
+    trigger also removes it.
+- `scrollTrigger.onUpdate` / `onRefresh` call `syncState`, which maps progress
+  to timeline time, toggles `aria-hidden`/`story-lock` and starts/resets the
+  typing. `.hero-story` is exposed while visible (from the typing trigger,
+  including while locked during typing, until the scrubbed story exit completes
+  at `t = 1.3`); `.hero-panels` for `t > 1.5`, so screen readers get the
+  `.sr-only` copies only while each chapter is on screen.
+- Reversing scroll restores the hero copy, story and first scene: the
+  scrubbed phases (copy exit, story exit, crossfade, panels, parallax) all
+  reverse 1:1, and the typing resets below `t = 0.45`. Only the typing is a
+  time-based one-shot; everything else remains scrub-driven.
 - `prefers-reduced-motion: reduce`: CSS sets `.hero-wrap{height:auto}` and
   `.hero{position:relative}` (no dead sticky scroll), matchMedia creates no
   timeline, `.hero-story`, `.scene-blush`, `.hero-backdrop-next` and
@@ -540,7 +570,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 ## Accessibility & Motion
 
 - `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story/chapter-2 timeline is not created (normal hero copy stays visible; story, blush scene and panels stay hidden).
-- Hero story & panels: `.hero-story` is `aria-hidden="true"` outside timeline time `.42–1.6`, and `.hero-panels` is `aria-hidden="true"` until `t > 2.4`; visible animated text is `aria-hidden="true"` and `.sr-only` plain-text copies carry each chapter for screen readers.
+- Hero story & panels: `.hero-story` is `aria-hidden="true"` before the typing trigger and after the scrubbed story exit completes (exposed while the story is visible, including while locked during typing), and `.hero-panels` is `aria-hidden="true"` until `t > 1.5`; visible animated text is `aria-hidden="true"` and `.sr-only` plain-text copies carry each chapter for screen readers.
 - Semantic HTML: `<section aria-label>`, `<button role="button" tabindex="0">`, `aria-label` on interactive elements.
 - Focus styles preserved (`outline:none` only with custom `:focus-visible` equivalent via `-webkit-tap-highlight-color`).
 - Color contrast: all text on backgrounds meets WCAG AA (plum on parchment/cream, cream on plum).
@@ -556,7 +586,7 @@ document.querySelectorAll('[data-bind]').forEach(el => {
 - **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~171 KB, `envelope-body.svg` ~180 KB; gzip to ~106/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI), chapter 2 `scene-blush.webp` (~474 KB, 2048×3072; extracted from the 5.7 MB supplied SVG's embedded PNG), two pre-blurred sidebar backdrops `scene-blur.webp` (~1.8 KB) and `scene-blush-blur.webp` (~2.3 KB; both 192×288, blur/brightness/saturation baked in), plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.scene` and `.scene-front` share the same `scene.svg` URL; `.scene-blush` reads `scene-blush.webp`; each backdrop reads its own pre-blurred WebP. `.hero-backdrop*` are `display:none` at `max-aspect-ratio:2/3` (full-bleed phone stage hides them).
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
 - **No CDN / no analytics**: GSAP 3 core (~73 KB raw, ~28 KB gz) and ScrollTrigger (~45 KB raw) are vendored locally at `assets/vendor/`; no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
-- **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-scrubbed four-phase timeline (opacity/transforms only; no pin, compositor-friendly sticky hero).
+- **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-scrubbed timeline for the copy exit, story exit, blush crossfade, panels and parallax, plus the triggered 8s typing timeline (opacity/transforms only; no pin, compositor-friendly sticky hero).
 - **Hero crossfade smoothness**: the blush crossfade animates opacity only (no live CSS `filter:blur` or scale on `.hero-backdrop-next`/`.scene-blush`), the side-bar backdrops are pre-blurred 192×288 WebPs and are hidden on full-bleed narrow stages, and `scrub:true` links the timeline directly to scroll (no `scrub:1` catch-up easing). Result is 60 fps scroll-linked crossfade on desktop and phone with no lag behind wheel/touch scroll.
 
 ---
@@ -620,8 +650,8 @@ upgraded-memory/
 | Swap chapter 2 art | Replace `assets/hero/scene-blush.webp` (keep 2:3 with a clear sky pocket in the upper half); regenerate `assets/hero/scene-blush-blur.webp` (192×288, cover, blur/brightness/saturation baked in) from it |
 | Adjust hero sway | Edit the `sway` array in `index.html` (`[selector, angle°, duration, delay, bob %, bobDuration, bobDelay]`; first row is the bunting) |
 | Adjust hero story & panel copy | Edit `CONFIG.story` (newlines = hard lines) and `CONFIG.panel2*/panel3*`; re-check line wrapping on narrow stages |
-| Adjust story/chapter 2 pacing | Edit the `heroStoryTransition()` timeline positions/durations (typing `.45`/`stagger.amount .62`, story exit `1.32`, opacity crossfade `1.42–2.22`, panels `2.25–3.15`, end hold `3.15–3.30`) or `.hero-wrap` height (`430svh` scroll distance; keep the ratio near ~130svh per timeline unit to preserve pacing); keep `scrub:true` so the timeline tracks scroll 1:1 without catch-up lag |
-| Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, and the story timeline |
+| Adjust story/chapter 2 pacing | Edit the `heroStoryTransition()` constants: `TYPE_AT` (0.45 typing trigger) and `TYPE_SECONDS` (8s typing); scrubbed timeline positions `STORY_EXIT_AT` (0.5 story-exit + crossfade start), `STORY_EXIT_END` (1.3 both complete), `PANEL_AT` (1.33 panels/parallax start), `PANEL_ARIA_AT` (1.5), copy exit `0–0.4`, parallax end `2.23`, end hold `2.23–2.38`. No spacer reserves the typing span, so there is no dead band; keep `.hero-wrap` `310svh` / pace near ~130svh per timeline unit. Keep `scrub:true` on the master so it tracks scroll 1:1 without catch-up lag; only the typing is time-based, while the story exit stays scrubbed with the crossfade so a stopped scroll holds the full story on the first scene |
+| Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, `TYPE_SECONDS` and the scrubbed timeline positions/durations in `heroStoryTransition()` |
 | Swap background track | Replace `assets/background.mp3`, then re-encode it into the `src="data:audio/mpeg;base64,…"` of `<audio id="bgm">` in `index.html` (`python3 -c "import base64;print(base64.b64encode(open('assets/background.mp3','rb').read()).decode())"`); keep the tag before the inline `<script>` and preserve `loop` |
 | Add a section | Duplicate `.details` block, add `data-bind` keys to `TXT` |
 
@@ -640,7 +670,7 @@ upgraded-memory/
 9. **Never add `pin:true` to the story ScrollTrigger** — JS pinning writes an inline `position:fixed` height measured from the initial toolbar-visible viewport; when mobile browser bars hide the viewport grows and exposes a white gap under the hero. The sticky `.hero-wrap` + `100lvh` solution is deliberate. If you edit `.hero-wrap` height, keep it `calc(100lvh + <scroll distance>)` so the hero always covers the expanded viewport.
 10. **Hero art uses `data-src`, not `src`** — `loadHero()` in the intro IIFE swaps in the `src`s and calls `loadGsap()` once the envelope face + flap load (or on tap). If you add a new hero image, give it `data-src` + `fetchpriority="low"` (otherwise it reloads the initial-load contention that delayed the mantra). Vendor GSAP/ScrollTrigger scripts are injected by `loadGsap()` with `async:false`; keep gsap first.
 11. **Staggered from/fromTo in a timeline** only renders the first target's starting values immediately — set hidden character states with `gsap.set(chars, …)` before `tl.to(chars, …)` or every character after the first stays visible at scroll 0.
-12. **Chapter 2 layers default hidden** — `.scene-blush`, `.hero-backdrop-next`, `.chapter2-veil` and `.hero-panels .panel` start at `opacity:0` in CSS; the scrubbed timeline reveals them, so reduced-motion / missing-GSAP naturally leaves them hidden. Don't flip them visible in CSS, and keep panel text `aria-hidden` with `.sr-only` copies toggled by the wrapper's `aria-hidden` at timeline time `> 2.4`.
+12. **Chapter 2 layers default hidden** — `.scene-blush`, `.hero-backdrop-next`, `.chapter2-veil` and `.hero-panels .panel` start at `opacity:0` in CSS; the scrubbed timeline reveals them, so reduced-motion / missing-GSAP naturally leaves them hidden. Don't flip them visible in CSS, and keep panel text `aria-hidden` with `.sr-only` copies toggled by the wrapper's `aria-hidden` at timeline time `> 1.5`. Also keep the story exit scrubbed alongside the crossfade (never a separate time-based fade): stopping on the first scene must always show the full story, and `story-lock` holds the story centered/full while typing.
 13. **Crossfade stays cheap and 1:1 with scroll** — `heroStoryTransition()` uses `scrub:true` (not numeric `scrub:1`, whose trailing catch-up ease reads as stop-start on linear opacity ramps in bursty scrolls), `.scene-blush` animates opacity only (no scale/filter), and the backdrop blur is baked into the low-res WebP assets instead of animating a full-screen CSS `filter:blur(46px)`. Don't reintroduce a live blur/transform on `.hero-backdrop-next` or a numeric scrub without re-checking frame pacing on desktop and phone.
 
 ---
