@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3E9D8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Save the Date">
+<meta name="application-name" content="Save the Date">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png">
 <title>You're invited · Engagement Celebration</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -123,7 +131,7 @@ body.opened .env-body.feather{opacity:0}
   transition:transform 2.2s cubic-bezier(.5,.05,.3,1) .2s}
 .intro.open .flap img{transform:rotateX(180deg)}
 
-.hint{position:absolute;z-index:4;left:50%;bottom:max(5svh,26px);transform:translateX(-50%);
+.hint{position:absolute;z-index:4;left:50%;bottom:max(5svh,26px,calc(env(safe-area-inset-bottom,0px) + 16px));transform:translateX(-50%);
   padding:10px 22px;border-radius:999px;background:transparent;box-shadow:none;white-space:nowrap;
   font:500 .74rem var(--sans);letter-spacing:.36em;text-transform:uppercase;color:#F6ECDE;
   animation:pulse 2.4s ease-in-out infinite;transition:opacity 1s}
@@ -152,7 +160,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
    stage is sized with 100lvh (large viewport = toolbars hidden), so when
    mobile browser bars slide away mid-scroll the sticky hero already covers
    the taller viewport — no white gap at the bottom, no lock-height mismatch. */
-.hero-wrap{position:relative;height:calc(100vh + 310vh);height:calc(100lvh + 310svh)}
+.hero-wrap{position:relative;height:calc(100vh + 600vh);height:calc(100lvh + 600svh)}
 .hero{position:sticky;top:0;overflow:hidden;isolation:isolate;
   display:flex;align-items:center;justify-content:center;text-align:center;
   background:#e7a5bb;--sw:100vw;--sh:100lvh;height:var(--sh)}
@@ -191,7 +199,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
   margin-bottom:clamp(10px,2cqw,22px)}
 .eyebrow{font:500 clamp(.83rem,1.45cqw,.99rem)/1.6 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#143f63}
 .occasion{font:400 clamp(1.35rem,3.7cqw,2.4rem)/1.3 var(--serif);color:var(--ink);margin-top:.2em;text-align:center}
-.names{grid-row:2;font:400 clamp(3rem,12.2cqw,8rem)/1.25 var(--script);color:var(--navy);margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
+.names{grid-row:2;margin-top:clamp(30px,8cqw,120px);font:400 clamp(3rem,12.2cqw,8rem)/1.25 var(--script);color:var(--navy);margin:0 clamp(0,5cqw,40px);display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 .2em;
   text-shadow:0 1px 0 rgba(255,244,236,.4)}
 .names i{font:italic 400 .55em var(--serif);color:#23608f}
 
@@ -208,9 +216,10 @@ body.opened .invite{opacity:1;pointer-events:auto}
    centered text panels enter on the left/right halves with parallax layers.
    All layers start hidden; the scrubbed timeline (or nothing, with reduced
    motion) reveals them. */
-.hero-backdrop-next,.hero-art .scene-blush{opacity:0}
+.hero-backdrop-next,.hero-art .scene-blush,.hero-art .scene-page4{opacity:0}
 .hero-backdrop-next{will-change:opacity}
 .hero-art .scene-blush{will-change:opacity}
+.hero-art .scene-page4{will-change:opacity}
 .chapter2-veil{position:absolute;inset:0;background:#FFF8EC;opacity:0;pointer-events:none;will-change:opacity}
 .hero-panels{position:absolute;z-index:2;left:0;right:0;top:26%;padding:0 6cqw;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:5cqw;
@@ -225,8 +234,24 @@ body.opened .invite{opacity:1;pointer-events:auto}
   margin:clamp(8px,1.4cqw,14px) auto}
 .panel-text{font:400 clamp(.92rem,2.05cqw,1.2rem)/1.65 var(--serif);color:var(--ink);
   text-shadow:0 1px 0 rgba(255,249,238,.45)}
+.save-the-date{position:absolute;z-index:2;left:0;right:0;top:14%;
+  width:90%;max-width:640px;margin:0 auto;text-align:center;opacity:0;pointer-events:none}
+.std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--plum);margin:0}
+.std-divider{width:clamp(48px,10cqw,96px);height:1px;
+  background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);
+  margin:clamp(6px,1.1cqw,10px) auto}
+.std-date{font:400 clamp(1rem,3cqw,1.5rem)/1.6 var(--serif);color:var(--ink);
+  margin:0;letter-spacing:.12em}
 .hero-panels .plx{will-change:transform}
+.save-the-date .plx{will-change:transform}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+.cue{position:absolute;z-index:3;left:50%;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px) + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
+  font:500 .66rem var(--sans);letter-spacing:.34em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 14px 5px 19px;border-radius:999px;background:rgba(255,247,240,.74);box-shadow:0 4px 14px -8px rgba(60,20,40,.5);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.cue svg{width:16px;height:16px;animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(4px)}}
 
 /* narrow stages (phones, small posters): keep the text clear of the balloons */
 @container (max-width:520px){
@@ -238,6 +263,15 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .panel-title{font-size:clamp(1.495rem,7.02cqw,1.95rem)}
   .panel-rule{width:44px;margin:7px auto}
   .panel-text{font-size:clamp(.85rem,2.9cqw,.95rem);line-height:1.6}
+  .save-the-date{top:12%}
+  .std-text{font-size:1.4rem}
+  .std-date{font-size:clamp(.85rem,2.9cqw,1rem)}
+}
+
+/* full-screen / installed launch: keep edge UI clear of notches and the home
+   indicator (safe-area insets) and suppress overscroll pull-to-refresh there */
+@media (display-mode:fullscreen),(display-mode:standalone){
+  html,body{overscroll-behavior:none}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -300,6 +334,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
           <img class="balloon balloon-green" data-src="assets/hero/balloon-sage.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
           <img class="balloon balloon-blue" data-src="assets/hero/balloon-blue.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
           <img class="scene scene-blush" data-src="assets/hero/scene-blush.png" alt="" draggable="false" decoding="async" fetchpriority="low">
+          <img class="scene scene-page4" data-src="assets/page-4.png" alt="" draggable="false" decoding="async" fetchpriority="low">
           <div class="chapter2-veil"></div>
         </div>
 
@@ -336,6 +371,12 @@ body.opened .invite{opacity:1;pointer-events:auto}
             <p data-bind="panel3Text"></p>
           </div>
         </div>
+        <div class="save-the-date" aria-hidden="true">
+          <p class="std-text plx plx-back" data-bind="saveTheDate">Save the Date</p>
+          <div class="std-divider plx plx-mid"></div>
+          <p class="std-date plx plx-front" data-bind="saveDate">17 . 01 . 2027</p>
+        </div>
+        <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"></path></svg></a>
       </div>
     </header>
   </div>
@@ -359,7 +400,10 @@ And little did we know, that moment held a universe yet to unfold.`,
   panel2Text: "Join us for laughter, music and warm company as our two families come together beside the water.",
   panel3Kicker: "",
   panel3Title: "Luca",
-  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember."
+  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember.",
+  // Save the date on the blush page
+  saveTheDate: "Save the Date",
+  saveDate: "17 . 01 . 2027"
 };
 
 /* ═══════ bindings ═══════ */
@@ -407,6 +451,19 @@ document.querySelectorAll('.rv[data-d]').forEach(el => el.style.transitionDelay 
     window.scrollTo(0, 0);
     setTimeout(() => { intro.style.display = 'none'; }, 2000);
   }
+  // Browsers only apply the manifest's fullscreen display when launched as an
+  // installed app, so a normal browser visit enters fullscreen on the tap that
+  // opens the envelope (a user gesture is required by the Fullscreen API).
+  function enterFullscreen(){
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      const res = req.call(el, {navigationUI: 'hide'});
+      if (res && res.catch) res.catch(() => {});
+    } catch (_) {}
+  }
   function open(){
     if (opened) return; opened = true;
     try {
@@ -414,6 +471,7 @@ document.querySelectorAll('.rv[data-d]').forEach(el => el.style.transitionDelay 
       const playing = bgm && bgm.play();
       if (playing && playing.catch) playing.catch(() => {});
     } catch (_) {}
+    enterFullscreen();
     loadHero();
     hint.classList.add('gone'); env.removeAttribute('tabindex'); env.style.cursor = 'default';
     document.getElementById('invite').removeAttribute('inert');
@@ -466,6 +524,12 @@ function heroStoryTransition(){
     const backdropNext = document.querySelector('.hero-backdrop-next');
     const veil = document.querySelector('.chapter2-veil');
     const panels = document.querySelector('.hero-panels');
+    const scenePage4 = document.querySelector('.scene-page4');
+    const std = document.querySelector('.save-the-date');
+    const stdBack = document.querySelector('.save-the-date .plx-back');
+    const stdMid = document.querySelector('.save-the-date .plx-mid');
+    const stdFront = document.querySelector('.save-the-date .plx-front');
+    const cue = document.querySelector('.cue');
     if (!wrap || !heroContent || !heroStory || !storyText) return;
 
     // Split the story into lines → words → characters. Words are inline-block
@@ -500,25 +564,38 @@ function heroStoryTransition(){
     // Staggered from()/fromTo() tweens only render the first target's start
     // state immediately, so set every character explicitly before the scrub.
     gsap.set(chars, {opacity: 0, y: 9});
+    // The Save the Date block belongs to the blush chapter only: pin its start
+    // state explicitly (not just the CSS opacity) so no timeline can reveal it
+    // while the story is still typing or fading. It is animated solely by the
+    // panels element, which triggers at PANEL_AT = FADE_END.
+    const stdLayers = [stdBack, stdMid, stdFront].filter(Boolean);
+    if (std) gsap.set(std, {opacity: 0});
+    if (stdLayers.length) gsap.set(stdLayers, {y: 0});
 
-    // The hero story has three triggered elements: the story typing, the text
-    // fade-out + blue-scene soft-fade as one element, and the two text panels
-    // on the blue scene as one element (left panel enters first, then the
-    // right panel, both with their parallax layers inside the same timeline).
-    // Each triggers
+    // The hero story has four triggered elements: the story typing, the text
+    // fade-out + blue-scene soft-fade as one element, the two text panels on
+    // the blue scene as one element (Save the Date, then left panel, then
+    // right panel, all with their parallax layers inside the same timeline),
+    // and the panels text exit followed by the page-4 soft-fade as one
+    // element. Each triggers
     // plays on its own at rest, is floored by scroll across its span so
     // rushing ahead rushes it, and snaps the next phase to the end of the
     // element when it auto-completes early (skipping only unused scroll).
     // The master timeline below owns the copy exit and the end hold; its
     // scrubbed phases stay linear with scroll.
-    const TYPE_AT = 0.45;         // trigger: story typing begins
+    const TYPE_AT = 0.35;         // trigger: story typing begins
     const TYPE_SECONDS = 8;       // real seconds for the full story to type at rest
     const TYPE_END = 0.75;        // typing span ends; fade + blue-scene element triggers
     const FADE_SECONDS = 1.5;     // real seconds for the text fade + scene crossfade at rest
     const FADE_END = 1.55;        // fade span ends; panels element triggers
-    const PANEL_AT = FADE_END;    // trigger: left panel enters, then right panel
-    const PANEL_END = 2.28;       // panels span ends; end hold to total
-    const PANEL_SECONDS = 1.5;    // real seconds per panel in the panels element
+    const PANEL_AT = FADE_END;    // trigger: Save the Date, then left panel, then right
+    const PANEL_END = 2.28;       // panels span ends; outro element triggers
+    const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Sofia, Luca)
+    const TEXT_EXIT_SECONDS = 0.6;  // real seconds for the panels text exit to the left
+    const PAGE4_SECONDS = 1.5;    // real seconds for the page-4 soft-fade at rest
+    const OUTRO_AT = PANEL_END;   // trigger: panels text exits left, then page-4 soft-fades in
+    const OUTRO_SECONDS = TEXT_EXIT_SECONDS + PAGE4_SECONDS;
+    const OUTRO_END = OUTRO_AT + OUTRO_SECONDS;
 
     let currentR = 0;    // latest raw timeline time from scroll progress
     let currentT = 0;    // latest effective (snapped) timeline time
@@ -576,20 +653,49 @@ function heroStoryTransition(){
       front: gsap.utils.toArray('.plx-front', panel)
     }));
 
-    // Both panels on the blue scene are one triggered element, but they enter
-    // in order: the left panel fades/drifts in first (0 → 1.5s), then the
-    // right panel (1.5 → 3s), all inside the same timeline so the whole
-    // sequence is one scroll element with one floor and one snap. The drift
-    // lives in the element so an early snap never pops the parallax.
+    // Save the Date and both panels on the blue scene are one triggered
+    // element, entering in order: Save the Date fades/drifts in first
+    // (0 → 1.5s), then the left panel (1.5 → 3s), then the right panel
+    // (3 → 4.5s), all inside the same timeline so the whole sequence is one
+    // scroll element with one floor and one snap. The drift lives in the
+    // element so an early snap never pops the parallax.
     if (panelData.length) {
       addElement(PANEL_AT, PANEL_END, t => {
+        if (std) {
+          t.to(std, {opacity: 1, ease: 'power1.out', duration: FADE_SECONDS * 0.6}, 0);
+          t.to(stdBack, {y: -22, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
+          t.to(stdMid, {y: -18, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
+          t.to(stdFront, {y: -10, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
+        }
         panelData.forEach((panel, i) => {
-          const at = i * PANEL_SECONDS;
+          const at = (i + 1) * PANEL_SECONDS;
           t.to(panel.el, {opacity: 1, ease: 'power1.out', duration: PANEL_SECONDS}, at);
           t.to(panel.back, {y: -80, ease: 'power1.out', duration: PANEL_SECONDS}, at);
           t.to(panel.mid, {y: -40, ease: 'power1.out', duration: PANEL_SECONDS}, at);
           t.to(panel.front, {y: -20, ease: 'power1.out', duration: PANEL_SECONDS}, at);
         });
+      });
+    }
+
+    // Outro — after the panels have entered, the panels and Save the Date
+    // block fade out together to the left (0 → 0.6s) and page-4.png then
+    // soft-fades in over the clean scene (0.6 → 2.1s) as one triggered
+    // element: one floor, one snap, so the fade-out flows straight into the
+    // final page without a separate trigger in between.
+    let outroEl = null;
+    if (panelEls.length || scenePage4) {
+      outroEl = addElement(OUTRO_AT, OUTRO_END, t => {
+        panelEls.forEach(panel => {
+          t.to(panel, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
+        });
+        if (std) t.to(std, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
+        t.call(() => {
+          if (panels) panels.setAttribute('aria-hidden', 'true');
+          if (std) std.setAttribute('aria-hidden', 'true');
+        }, null, TEXT_EXIT_SECONDS);
+        if (scenePage4) {
+          t.to(scenePage4, {opacity: 1, ease: 'none', duration: PAGE4_SECONDS}, TEXT_EXIT_SECONDS);
+        }
       });
     }
 
@@ -638,7 +744,10 @@ function heroStoryTransition(){
         t < TYPE_AT ? 'true'
         : t < TYPE_END ? 'false'
         : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
-      if (panels) panels.setAttribute('aria-hidden', t >= PANEL_AT ? 'false' : 'true');
+      const panelsGone = outroEl ? outroEl.tl.time() >= TEXT_EXIT_SECONDS : t >= OUTRO_END;
+      const panelsHidden = t < PANEL_AT || panelsGone;
+      if (panels) panels.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
+      if (std) std.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
       tl.time(t);
     };
 
@@ -651,11 +760,14 @@ function heroStoryTransition(){
 
     // Phase 1 — the invitation copy exits to the left first.
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
+    if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
 
-    // Phases 2–4 — typing, text fade + blue-scene crossfade and the panels
-    // element are the triggered elements defined above.
+    // Phases 2–5 — typing, text fade + blue-scene crossfade, the panels
+    // element, and the outro (text exit + page-4 soft-fade) are the
+    // triggered elements defined above.
 
-    tl.to({}, {duration: 0.1}, PANEL_END);   // hold the finished chapter before release
+    tl.to({}, {duration: 0.1}, PANEL_END);   // hold after panels enter
+    tl.to({}, {duration: 0.1}, OUTRO_END);   // hold after text exit + page-4 soft-fade complete
     total = tl.duration();
 
     // The timeline is built (and `total` is final) before the trigger is
