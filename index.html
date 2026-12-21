@@ -234,8 +234,8 @@ body.opened .invite{opacity:1;pointer-events:auto}
   margin:clamp(8px,1.4cqw,14px) auto}
 .panel-text{font:400 clamp(.92rem,2.05cqw,1.2rem)/1.65 var(--serif);color:var(--ink);
   text-shadow:0 1px 0 rgba(255,249,238,.45)}
-.save-the-date{position:absolute;z-index:2;left:50%;top:14%;transform:translate(-50%,0);
-  width:90%;max-width:640px;text-align:center;opacity:0;pointer-events:none}
+.save-the-date{position:absolute;z-index:2;left:0;right:0;top:14%;
+  width:90%;max-width:640px;margin:0 auto;text-align:center;opacity:0;pointer-events:none}
 .std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--plum);margin:0}
 .std-divider{width:clamp(48px,10cqw,96px);height:1px;
   background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);
@@ -587,9 +587,9 @@ function heroStoryTransition(){
     const TYPE_END = 0.75;        // typing span ends; fade + blue-scene element triggers
     const FADE_SECONDS = 1.5;     // real seconds for the text fade + scene crossfade at rest
     const FADE_END = 1.55;        // fade span ends; panels element triggers
-    const PANEL_AT = FADE_END;    // trigger: left panel enters, then right panel
+    const PANEL_AT = FADE_END;    // trigger: Save the Date, then left panel, then right
     const PANEL_END = 2.28;       // panels span ends; panels text starts exiting left next
-    const PANEL_SECONDS = 1.5;    // real seconds per panel in the panels element
+    const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Sofia, Luca)
     const TEXT_EXIT_SECONDS = 0.6;  // real seconds for the panels text exit to the left
     const TEXT_EXIT_AT = PANEL_END; // trigger: panels text exits left before page-4
     const TEXT_EXIT_END = TEXT_EXIT_AT + TEXT_EXIT_SECONDS;
@@ -653,11 +653,12 @@ function heroStoryTransition(){
       front: gsap.utils.toArray('.plx-front', panel)
     }));
 
-    // Both panels on the blue scene are one triggered element, but they enter
-    // in order: the left panel fades/drifts in first (0 → 1.5s), then the
-    // right panel (1.5 → 3s), all inside the same timeline so the whole
-    // sequence is one scroll element with one floor and one snap. The drift
-    // lives in the element so an early snap never pops the parallax.
+    // Save the Date and both panels on the blue scene are one triggered
+    // element, entering in order: Save the Date fades/drifts in first
+    // (0 → 1.5s), then the left panel (1.5 → 3s), then the right panel
+    // (3 → 4.5s), all inside the same timeline so the whole sequence is one
+    // scroll element with one floor and one snap. The drift lives in the
+    // element so an early snap never pops the parallax.
     if (panelData.length) {
       addElement(PANEL_AT, PANEL_END, t => {
         if (std) {
@@ -667,7 +668,7 @@ function heroStoryTransition(){
           t.to(stdFront, {y: -10, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
         }
         panelData.forEach((panel, i) => {
-          const at = i * PANEL_SECONDS;
+          const at = (i + 1) * PANEL_SECONDS;
           t.to(panel.el, {opacity: 1, ease: 'power1.out', duration: PANEL_SECONDS}, at);
           t.to(panel.back, {y: -80, ease: 'power1.out', duration: PANEL_SECONDS}, at);
           t.to(panel.mid, {y: -40, ease: 'power1.out', duration: PANEL_SECONDS}, at);
@@ -676,15 +677,17 @@ function heroStoryTransition(){
       });
     }
 
-    // After the panels have entered, their text exits to the left so page-4
-    // lands on a clean scene instead of fading over visible copy. Like the
-    // other chapter elements it plays on its own at rest, floored by scroll
-    // across [TEXT_EXIT_AT, TEXT_EXIT_END] and snapping on auto-complete.
+    // After the panels have entered, the panels and Save the Date block fade
+    // out together to the left so page-4 lands on a clean scene instead of
+    // fading over visible copy. Like the other chapter elements it plays on
+    // its own at rest, floored by scroll across [TEXT_EXIT_AT, TEXT_EXIT_END]
+    // and snapping on auto-complete.
     if (panelEls.length) {
       addElement(TEXT_EXIT_AT, TEXT_EXIT_END, t => {
         panelEls.forEach(panel => {
           t.to(panel, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
         });
+        if (std) t.to(std, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
       });
     }
 
@@ -743,7 +746,7 @@ function heroStoryTransition(){
         : t < TYPE_END ? 'false'
         : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
       if (panels) panels.setAttribute('aria-hidden', t >= TEXT_EXIT_END ? 'true' : t >= PANEL_AT ? 'false' : 'true');
-      if (std) std.setAttribute('aria-hidden', t < PANEL_AT ? 'true' : 'false');
+      if (std) std.setAttribute('aria-hidden', t >= TEXT_EXIT_END ? 'true' : t >= PANEL_AT ? 'false' : 'true');
       tl.time(t);
     };
 
