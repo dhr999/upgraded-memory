@@ -160,7 +160,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
    stage is sized with 100lvh (large viewport = toolbars hidden), so when
    mobile browser bars slide away mid-scroll the sticky hero already covers
    the taller viewport — no white gap at the bottom, no lock-height mismatch. */
-.hero-wrap{position:relative;height:calc(100vh + 310vh);height:calc(100lvh + 310svh)}
+.hero-wrap{position:relative;height:calc(100vh + 600vh);height:calc(100lvh + 600svh)}
 .hero{position:sticky;top:0;overflow:hidden;isolation:isolate;
   display:flex;align-items:center;justify-content:center;text-align:center;
   background:#e7a5bb;--sw:100vw;--sh:100lvh;height:var(--sh)}
@@ -572,11 +572,12 @@ function heroStoryTransition(){
     if (std) gsap.set(std, {opacity: 0});
     if (stdLayers.length) gsap.set(stdLayers, {y: 0});
 
-    // The hero story has three triggered elements: the story typing, the text
-    // fade-out + blue-scene soft-fade as one element, and the two text panels
-    // on the blue scene as one element (left panel enters first, then the
-    // right panel, both with their parallax layers inside the same timeline).
-    // Each triggers
+    // The hero story has four triggered elements: the story typing, the text
+    // fade-out + blue-scene soft-fade as one element, the two text panels on
+    // the blue scene as one element (Save the Date, then left panel, then
+    // right panel, all with their parallax layers inside the same timeline),
+    // and the panels text exit followed by the page-4 soft-fade as one
+    // element. Each triggers
     // plays on its own at rest, is floored by scroll across its span so
     // rushing ahead rushes it, and snaps the next phase to the end of the
     // element when it auto-completes early (skipping only unused scroll).
@@ -588,14 +589,13 @@ function heroStoryTransition(){
     const FADE_SECONDS = 1.5;     // real seconds for the text fade + scene crossfade at rest
     const FADE_END = 1.55;        // fade span ends; panels element triggers
     const PANEL_AT = FADE_END;    // trigger: Save the Date, then left panel, then right
-    const PANEL_END = 2.28;       // panels span ends; panels text starts exiting left next
+    const PANEL_END = 2.28;       // panels span ends; outro element triggers
     const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Sofia, Luca)
     const TEXT_EXIT_SECONDS = 0.6;  // real seconds for the panels text exit to the left
-    const TEXT_EXIT_AT = PANEL_END; // trigger: panels text exits left before page-4
-    const TEXT_EXIT_END = TEXT_EXIT_AT + TEXT_EXIT_SECONDS;
-    const PAGE4_AT = TEXT_EXIT_END; // trigger: page-4.png soft-fades in after text exits
     const PAGE4_SECONDS = 1.5;    // real seconds for the page-4 soft-fade at rest
-    const PAGE4_END = PAGE4_AT + PAGE4_SECONDS;
+    const OUTRO_AT = PANEL_END;   // trigger: panels text exits left, then page-4 soft-fades in
+    const OUTRO_SECONDS = TEXT_EXIT_SECONDS + PAGE4_SECONDS;
+    const OUTRO_END = OUTRO_AT + OUTRO_SECONDS;
 
     let currentR = 0;    // latest raw timeline time from scroll progress
     let currentT = 0;    // latest effective (snapped) timeline time
@@ -677,26 +677,25 @@ function heroStoryTransition(){
       });
     }
 
-    // After the panels have entered, the panels and Save the Date block fade
-    // out together to the left so page-4 lands on a clean scene instead of
-    // fading over visible copy. Like the other chapter elements it plays on
-    // its own at rest, floored by scroll across [TEXT_EXIT_AT, TEXT_EXIT_END]
-    // and snapping on auto-complete.
-    if (panelEls.length) {
-      addElement(TEXT_EXIT_AT, TEXT_EXIT_END, t => {
+    // Outro — after the panels have entered, the panels and Save the Date
+    // block fade out together to the left (0 → 0.6s) and page-4.png then
+    // soft-fades in over the clean scene (0.6 → 2.1s) as one triggered
+    // element: one floor, one snap, so the fade-out flows straight into the
+    // final page without a separate trigger in between.
+    let outroEl = null;
+    if (panelEls.length || scenePage4) {
+      outroEl = addElement(OUTRO_AT, OUTRO_END, t => {
         panelEls.forEach(panel => {
           t.to(panel, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
         });
         if (std) t.to(std, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
-      });
-    }
-
-    // Page 4 — soft-fades page-4.png in over the finished panels as the final
-    // chapter. Like the panels element it plays on its own at rest, floored by
-    // scroll across [PAGE4_AT, PAGE4_END] and snapping on auto-complete.
-    if (scenePage4) {
-      addElement(PAGE4_AT, PAGE4_END, t => {
-        t.to(scenePage4, {opacity: 1, ease: 'none', duration: PAGE4_SECONDS}, 0);
+        t.call(() => {
+          if (panels) panels.setAttribute('aria-hidden', 'true');
+          if (std) std.setAttribute('aria-hidden', 'true');
+        }, null, TEXT_EXIT_SECONDS);
+        if (scenePage4) {
+          t.to(scenePage4, {opacity: 1, ease: 'none', duration: PAGE4_SECONDS}, TEXT_EXIT_SECONDS);
+        }
       });
     }
 
@@ -745,8 +744,10 @@ function heroStoryTransition(){
         t < TYPE_AT ? 'true'
         : t < TYPE_END ? 'false'
         : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
-      if (panels) panels.setAttribute('aria-hidden', t >= TEXT_EXIT_END ? 'true' : t >= PANEL_AT ? 'false' : 'true');
-      if (std) std.setAttribute('aria-hidden', t >= TEXT_EXIT_END ? 'true' : t >= PANEL_AT ? 'false' : 'true');
+      const panelsGone = outroEl ? outroEl.tl.time() >= TEXT_EXIT_SECONDS : t >= OUTRO_END;
+      const panelsHidden = t < PANEL_AT || panelsGone;
+      if (panels) panels.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
+      if (std) std.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
       tl.time(t);
     };
 
@@ -761,13 +762,12 @@ function heroStoryTransition(){
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
     if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
 
-    // Phases 2–6 — typing, text fade + blue-scene crossfade, the panels
-    // element, the panels text exit, and the page-4 soft-fade are the
+    // Phases 2–5 — typing, text fade + blue-scene crossfade, the panels
+    // element, and the outro (text exit + page-4 soft-fade) are the
     // triggered elements defined above.
 
     tl.to({}, {duration: 0.1}, PANEL_END);   // hold after panels enter
-    tl.to({}, {duration: 0.1}, TEXT_EXIT_END); // hold after panels text exits
-    tl.to({}, {duration: 0.1}, PAGE4_END);   // hold after page-4 soft-fade completes
+    tl.to({}, {duration: 0.1}, OUTRO_END);   // hold after text exit + page-4 soft-fade complete
     total = tl.duration();
 
     // The timeline is built (and `total` is final) before the trigger is
