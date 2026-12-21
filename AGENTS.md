@@ -331,6 +331,7 @@ pinned.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
 - `.hero-art .scene-blush` — chapter 2 plate (`assets/hero/scene-blush.webp`, 2048×3072, 2:3), placed **after the balloons** so it covers the old scene/overlays as it fades in. Starts at `opacity:0` and fades to `opacity:1` during the crossfade (opacity only; no live transform/filter/scale). `.chapter2-veil` is a sibling cream overlay (`#FFF8EC`) that blooms to `opacity:.2` at the midpoint and back to 0 to soften the hand-off; it sits under the text layers, inside `.hero-art`.
 - `.hero-panels` — chapter 2 copy layer, absolute in `.hero-stage` at `top:26%`, two-column grid (`minmax(0,1fr)` ×2) with `padding:0 6cqw` and `column-gap:5cqw`; each `.panel` is center-aligned and starts at `opacity:0` (both faded in in sequence — left first, then right — by the shared panels triggered element). Kicker/title/rule/body use `clamp(..., cqw, ...)` Della Respira, plum/ink with a subtle cream text-shadow for the blue-sky pocket. Each panel's text is split into `.plx-back` (kicker), `.plx-mid` (title + rule) and `.plx-front` (body) so GSAP can drift `y` to `−80 / −40 / −20` for parallax inside the panels' triggered element. `@container (max-width:520px)` tightens padding/gap/type on narrow stages. Visible panel text is `aria-hidden="true"` inside `.panel`; `.sr-only` holds plain-text copies for assistive tech.
+- `.save-the-date` — centered chapter-2 date block (`top:14%`, `12%` under `@container (max-width:520px)`) with `.std-text` (`.plx-back`), `.std-divider` (`.plx-mid`) and `.std-date` (`.plx-front`). It is revealed and parallax-drifts inside the **panels element** (`PANEL_AT = FADE_END`), with `.std-text`/`.std-divider`/`.std-date` drifting `y:0 → −22 / −18 / −10` (kept small so the title stays close to the divider while still giving subtle depth; divider margin `clamp(6px,1.1cqw,10px) auto`). Starts hidden in CSS and `gsap.set` pins its start state.
 - `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
 - `.hero-content` — `inset:0`, full-stage 3-row grid (`1fr auto 1fr`) with centered items; `.hero-intro` (eyebrow `Please join us…` + occasion `Engagement of`) sits in row 1 bottom-aligned above the names, and `.names` sits in row 2 so it is exactly centered both horizontally and vertically. There is no divider/date/venue in the hero. GSAP owns the exit transform (no CSS transform on the element): `xPercent:0 → -170` (fully past the left edge).
 - `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(1.1rem,2.2cqw,1.5rem)/1.7`; `.story-line` blocks preserve the four hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
@@ -427,7 +428,8 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
     per panel): the left `.panel` fades `opacity:0 → 1`
     (`ease:'power1.out'`) while its parallax layers drift `y:0 → −80`
     (`.plx-back`), `−40` (`.plx-mid`), `−20` (`.plx-front`) over `0 → 1.5s`,
-    then the right `.panel` does the same over `1.5 → 3s`.
+    then the right `.panel` does the same over `1.5 → 3s`. The same timeline
+    fades in `.save-the-date` and drifts its layers `y:0 → −22 / −18 / −10`.
   - `2.28 → 2.88`: text-exit element trigger/span (`TEXT_EXIT_AT = PANEL_END` →
     `TEXT_EXIT_END`, `TEXT_EXIT_SECONDS = 0.6`). Both `.panel`s slide left and
     fade out (`xPercent:-170`, `opacity:0`, `ease:'power1.in'`) so page-4
@@ -544,6 +546,16 @@ names, the host line, the 4-line story, and the two chapter-2 panel captions.
 
 ---
 
+## Full-screen / installable launch
+
+- `manifest.json` (served from the site root) declares `"display": "fullscreen"` with `"display_override": ["fullscreen", "standalone", "minimal-ui"]`, `start_url`/`scope` `./`, `background_color` `#2E1322` (intro backdrop) and `theme_color` `#F3E9D8`.
+- Icons live in `assets/icons/`: `icon-192.png`, `icon-512.png` (both `any` and `maskable` in the manifest) and `icon-180.png` for the iOS home screen. They are square crops of the chapter-2 blush scene (`assets/hero/scene-blush.webp`, `object-position: 50% 63%`).
+- `<head>` also carries `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style="black-translucent"`, `apple-mobile-web-app-title`, `application-name`, `<link rel="manifest">`, `<link rel="icon">` and `<link rel="apple-touch-icon">`.
+- Full-screen safe areas: `.hint` and `.cue` add `env(safe-area-inset-bottom, 0px)` to their bottom offsets so they clear the home indicator; `@media (display-mode:fullscreen),(display-mode:standalone)` sets `overscroll-behavior:none` on `html,body` to suppress pull-to-refresh/rubber-band.
+- A normal browser tab is not made fullscreen by the manifest (browsers only honor `display:fullscreen` when launched as an installed app). The intro's `open()` therefore calls `enterFullscreen()` — `document.documentElement.requestFullscreen({navigationUI:'hide'})` (plus the `webkit` prefix) inside the envelope tap/key gesture, swallowing rejections so audio/intro never block. The manifest covers home-screen installs; the Fullscreen API covers direct browser visits (iOS Safari has no element Fullscreen API, so iOS relies on Add to Home Screen).
+
+---
+
 ## Accessibility & Motion
 
 - `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story/chapter-2 timeline is not created (normal hero copy stays visible; story, blush scene and panels stay hidden).
@@ -592,11 +604,16 @@ Graceful degradation: on older browsers the envelope still works (viewport-unit 
 ```
 upgraded-memory/
 ├── index.html          # everything (HTML + CSS + JS + base64 background audio)
+├── manifest.json       # PWA manifest: fullscreen display, icons, theme colors
 ├── assets/
 │   ├── background.mp3      # source background track (also embedded in index.html; not requested at runtime)
 │   ├── envelope-body.svg   # face: petal field + vector mantra
 │   ├── envelope-body.webp  # original face bitmap, cropped for .bg
 │   ├── envelope-flap.svg   # flap: petal field + vector Ganesha
+│   ├── icons/
+│   │   ├── icon-180.png    # apple-touch-icon (blush scene square crop)
+│   │   ├── icon-192.png    # manifest icon (any)
+│   │   └── icon-512.png    # manifest icon (any + maskable)
 │   ├── hero/
 │   │   ├── scene.svg       # 1024×1536 illustrated 2:3 plate
 │   │   ├── scene-blush.webp # 2048×3072 chapter 2 blush arch plate (~474 KB)
@@ -619,6 +636,7 @@ upgraded-memory/
 | Task | How |
 |------|-----|
 | Change couple names | Edit `CONFIG.nameA` / `CONFIG.nameB` |
+| Swap app icon / full-screen settings | Replace PNGs in `assets/icons/` (keep square 180/192/512) and edit `manifest.json` (`display`, colors, `start_url`); keep the `<head>` manifest + Apple meta links |
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
 | Swap hero art | Replace `assets/hero/*.svg`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour and regenerate `assets/hero/scene-blur.webp` (192×288, cover, blur/brightness/saturation baked in) |
 | Swap chapter 2 art | Replace `assets/hero/scene-blush.webp` (keep 2:3 with a clear sky pocket in the upper half); regenerate `assets/hero/scene-blush-blur.webp` (192×288, cover, blur/brightness/saturation baked in) from it |

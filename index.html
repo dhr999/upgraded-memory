@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3E9D8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Save the Date">
+<meta name="application-name" content="Save the Date">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png">
 <title>You're invited · Engagement Celebration</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -123,7 +131,7 @@ body.opened .env-body.feather{opacity:0}
   transition:transform 2.2s cubic-bezier(.5,.05,.3,1) .2s}
 .intro.open .flap img{transform:rotateX(180deg)}
 
-.hint{position:absolute;z-index:4;left:50%;bottom:max(5svh,26px);transform:translateX(-50%);
+.hint{position:absolute;z-index:4;left:50%;bottom:max(5svh,26px,calc(env(safe-area-inset-bottom,0px) + 16px));transform:translateX(-50%);
   padding:10px 22px;border-radius:999px;background:transparent;box-shadow:none;white-space:nowrap;
   font:500 .74rem var(--sans);letter-spacing:.36em;text-transform:uppercase;color:#F6ECDE;
   animation:pulse 2.4s ease-in-out infinite;transition:opacity 1s}
@@ -231,11 +239,19 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--plum);margin:0}
 .std-divider{width:clamp(48px,10cqw,96px);height:1px;
   background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);
-  margin:clamp(8px,1.4cqw,14px) auto}
+  margin:clamp(6px,1.1cqw,10px) auto}
 .std-date{font:400 clamp(1rem,3cqw,1.5rem)/1.6 var(--serif);color:var(--ink);
   margin:0;letter-spacing:.12em}
 .hero-panels .plx{will-change:transform}
+.save-the-date .plx{will-change:transform}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+.cue{position:absolute;z-index:3;left:50%;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px) + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
+  font:500 .66rem var(--sans);letter-spacing:.34em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 14px 5px 19px;border-radius:999px;background:rgba(255,247,240,.74);box-shadow:0 4px 14px -8px rgba(60,20,40,.5);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.cue svg{width:16px;height:16px;animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(4px)}}
 
 /* narrow stages (phones, small posters): keep the text clear of the balloons */
 @container (max-width:520px){
@@ -250,6 +266,12 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .save-the-date{top:12%}
   .std-text{font-size:1.4rem}
   .std-date{font-size:clamp(.85rem,2.9cqw,1rem)}
+}
+
+/* full-screen / installed launch: keep edge UI clear of notches and the home
+   indicator (safe-area insets) and suppress overscroll pull-to-refresh there */
+@media (display-mode:fullscreen),(display-mode:standalone){
+  html,body{overscroll-behavior:none}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -350,10 +372,11 @@ body.opened .invite{opacity:1;pointer-events:auto}
           </div>
         </div>
         <div class="save-the-date" aria-hidden="true">
-          <p class="std-text" data-bind="saveTheDate">Save the Date</p>
-          <div class="std-divider"></div>
-          <p class="std-date" data-bind="saveDate">17 . 01 . 2027</p>
+          <p class="std-text plx plx-back" data-bind="saveTheDate">Save the Date</p>
+          <div class="std-divider plx plx-mid"></div>
+          <p class="std-date plx plx-front" data-bind="saveDate">17 . 01 . 2027</p>
         </div>
+        <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"></path></svg></a>
       </div>
     </header>
   </div>
@@ -428,6 +451,19 @@ document.querySelectorAll('.rv[data-d]').forEach(el => el.style.transitionDelay 
     window.scrollTo(0, 0);
     setTimeout(() => { intro.style.display = 'none'; }, 2000);
   }
+  // Browsers only apply the manifest's fullscreen display when launched as an
+  // installed app, so a normal browser visit enters fullscreen on the tap that
+  // opens the envelope (a user gesture is required by the Fullscreen API).
+  function enterFullscreen(){
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      const res = req.call(el, {navigationUI: 'hide'});
+      if (res && res.catch) res.catch(() => {});
+    } catch (_) {}
+  }
   function open(){
     if (opened) return; opened = true;
     try {
@@ -435,6 +471,7 @@ document.querySelectorAll('.rv[data-d]').forEach(el => el.style.transitionDelay 
       const playing = bgm && bgm.play();
       if (playing && playing.catch) playing.catch(() => {});
     } catch (_) {}
+    enterFullscreen();
     loadHero();
     hint.classList.add('gone'); env.removeAttribute('tabindex'); env.style.cursor = 'default';
     document.getElementById('invite').removeAttribute('inert');
@@ -489,6 +526,10 @@ function heroStoryTransition(){
     const panels = document.querySelector('.hero-panels');
     const scenePage4 = document.querySelector('.scene-page4');
     const std = document.querySelector('.save-the-date');
+    const stdBack = document.querySelector('.save-the-date .plx-back');
+    const stdMid = document.querySelector('.save-the-date .plx-mid');
+    const stdFront = document.querySelector('.save-the-date .plx-front');
+    const cue = document.querySelector('.cue');
     if (!wrap || !heroContent || !heroStory || !storyText) return;
 
     // Split the story into lines → words → characters. Words are inline-block
@@ -523,6 +564,13 @@ function heroStoryTransition(){
     // Staggered from()/fromTo() tweens only render the first target's start
     // state immediately, so set every character explicitly before the scrub.
     gsap.set(chars, {opacity: 0, y: 9});
+    // The Save the Date block belongs to the blush chapter only: pin its start
+    // state explicitly (not just the CSS opacity) so no timeline can reveal it
+    // while the story is still typing or fading. It is animated solely by the
+    // panels element, which triggers at PANEL_AT = FADE_END.
+    const stdLayers = [stdBack, stdMid, stdFront].filter(Boolean);
+    if (std) gsap.set(std, {opacity: 0});
+    if (stdLayers.length) gsap.set(stdLayers, {y: 0});
 
     // The hero story has three triggered elements: the story typing, the text
     // fade-out + blue-scene soft-fade as one element, and the two text panels
@@ -534,7 +582,7 @@ function heroStoryTransition(){
     // element when it auto-completes early (skipping only unused scroll).
     // The master timeline below owns the copy exit and the end hold; its
     // scrubbed phases stay linear with scroll.
-    const TYPE_AT = 0.45;         // trigger: story typing begins
+    const TYPE_AT = 0.35;         // trigger: story typing begins
     const TYPE_SECONDS = 8;       // real seconds for the full story to type at rest
     const TYPE_END = 0.75;        // typing span ends; fade + blue-scene element triggers
     const FADE_SECONDS = 1.5;     // real seconds for the text fade + scene crossfade at rest
@@ -593,9 +641,6 @@ function heroStoryTransition(){
         t.to(veil, {opacity: 0.2, ease: 'sine.out', duration: FADE_SECONDS / 2}, 0);
         t.to(veil, {opacity: 0, ease: 'sine.in', duration: FADE_SECONDS / 2}, FADE_SECONDS / 2);
       }
-      if (std) {
-        t.to(std, {opacity: 1, ease: 'power1.out', duration: FADE_SECONDS * 0.6}, 0);
-      }
     }, () => {
       heroStory.setAttribute('aria-hidden', 'true');
     });
@@ -615,6 +660,12 @@ function heroStoryTransition(){
     // lives in the element so an early snap never pops the parallax.
     if (panelData.length) {
       addElement(PANEL_AT, PANEL_END, t => {
+        if (std) {
+          t.to(std, {opacity: 1, ease: 'power1.out', duration: FADE_SECONDS * 0.6}, 0);
+          t.to(stdBack, {y: -22, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
+          t.to(stdMid, {y: -18, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
+          t.to(stdFront, {y: -10, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
+        }
         panelData.forEach((panel, i) => {
           const at = i * PANEL_SECONDS;
           t.to(panel.el, {opacity: 1, ease: 'power1.out', duration: PANEL_SECONDS}, at);
@@ -692,7 +743,7 @@ function heroStoryTransition(){
         : t < TYPE_END ? 'false'
         : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
       if (panels) panels.setAttribute('aria-hidden', t >= TEXT_EXIT_END ? 'true' : t >= PANEL_AT ? 'false' : 'true');
-      if (std) std.setAttribute('aria-hidden', t < TYPE_END ? 'true' : 'false');
+      if (std) std.setAttribute('aria-hidden', t < PANEL_AT ? 'true' : 'false');
       tl.time(t);
     };
 
@@ -705,6 +756,7 @@ function heroStoryTransition(){
 
     // Phase 1 — the invitation copy exits to the left first.
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
+    if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
 
     // Phases 2–6 — typing, text fade + blue-scene crossfade, the panels
     // element, the panels text exit, and the page-4 soft-fade are the
