@@ -23,7 +23,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Della+Respira&family=Great+Vibes&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
-  --plum:#54283F; --rose:#A65F68; --rose-deep:#84464F; --oldrose:#E7C8C0; --saffron:#D99A42; --parchment:#F3E9D8;
+  --plum:#54283F; --rose:#A65F68; --rose-deep:#84464F; --wine:#6E0B2E; --oldrose:#E7C8C0; --saffron:#D99A42; --parchment:#F3E9D8;
   --plum-deep:#2E1322; --cream:#FFF9EE; --rose-soft:#F0DDD8; --saffron-soft:#F1D5A2; --ink:#3A2430;
   --script:'Great Vibes','Snell Roundhand','Apple Chancery','Brush Script MT',cursive;
   --serif:'Della Respira',Georgia,'Times New Roman',serif;
@@ -206,7 +206,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
 /* Hero story — scroll-triggered text transition (lines → words → chars) */
 .hero-story{position:absolute;z-index:2;left:50%;top:34.2%;transform:translateX(-50%);
   width:90%;max-width:680px;text-align:center;opacity:0;pointer-events:none}
-.story-text{font:400 clamp(0.88rem,1.76cqw,1.2rem)/1.7 var(--serif);color:var(--ink);
+.story-text{font:400 clamp(.968rem,1.936cqw,1.32rem)/1.7 var(--serif);color:var(--ink);
   text-shadow:0 1px 0 rgba(255,244,236,.3)}
 .story-line{display:block}
 .story-word{display:inline-block;white-space:nowrap}
@@ -221,27 +221,27 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .hero-art .scene-blush{will-change:opacity}
 .hero-art .scene-page4{will-change:opacity}
 .chapter2-veil{position:absolute;inset:0;background:#FFF8EC;opacity:0;pointer-events:none;will-change:opacity}
-.hero-panels{position:absolute;z-index:2;left:0;right:0;top:26%;padding:0 6cqw;
+.hero-panels{position:absolute;z-index:2;left:0;right:0;top:42%;padding:0 7cqw;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:5cqw;
-  text-align:center;pointer-events:none}
-.hero-panels .panel{min-width:0;opacity:0;text-align:center}
+  pointer-events:none}
+.hero-panels .panel{min-width:0;opacity:0;text-align:left}
 .panel-kicker{font:500 clamp(.64rem,1.35cqw,.82rem)/1.6 var(--sans);letter-spacing:.28em;
   text-transform:uppercase;color:var(--plum);text-shadow:0 1px 0 rgba(255,249,238,.55)}
-.panel-title{font:400 clamp(1.69rem,5.33cqw,3.055rem)/1.22 var(--serif);color:var(--plum);
+.panel-title{font:400 clamp(1.6rem,5.05cqw,2.9rem)/1.15 var(--serif);color:var(--plum);
   margin-top:.28em;text-shadow:0 1px 0 rgba(255,249,238,.5)}
-.panel-rule{width:clamp(48px,10cqw,96px);height:1px;
-  background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);
-  margin:clamp(8px,1.4cqw,14px) auto}
-.panel-text{font:400 clamp(.92rem,2.05cqw,1.2rem)/1.65 var(--serif);color:var(--ink);
-  text-shadow:0 1px 0 rgba(255,249,238,.45)}
-.save-the-date{position:absolute;z-index:2;left:0;right:0;top:14%;
+.panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.6 var(--serif);color:var(--ink);
+  margin-top:-.3em;text-shadow:0 1px 0 rgba(255,249,238,.45)}
+.save-the-date{position:absolute;z-index:2;left:0;right:0;top:20%;
   width:90%;max-width:640px;margin:0 auto;text-align:center;opacity:0;pointer-events:none}
-.std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--plum);margin:0}
-.std-divider{width:clamp(48px,10cqw,96px);height:1px;
-  background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);
-  margin:clamp(6px,1.1cqw,10px) auto}
-.std-date{font:400 clamp(1rem,3cqw,1.5rem)/1.6 var(--serif);color:var(--ink);
-  margin:0;letter-spacing:.12em}
+.std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--wine);margin:0}
+.std-divider{width:clamp(120px,32cqw,300px);display:flex;align-items:center;justify-content:center;
+  gap:clamp(6px,1.3cqw,10px);margin:clamp(5px,1.6cqw,10px) auto;color:var(--wine)}
+.std-rule{flex:1;height:1px;background:currentColor;opacity:.8}
+.std-rule:first-child{background:linear-gradient(90deg,transparent,currentColor 35%)}
+.std-rule:last-child{background:linear-gradient(90deg,currentColor 65%,transparent)}
+.std-flower{width:clamp(13px,3.4cqw,21px);height:auto;flex:none;display:block}
+.std-date{font:400 clamp(1.05rem,4.8cqw,2rem)/1.35 var(--serif);color:var(--wine);
+  margin:0;letter-spacing:.1em}
 .hero-panels .plx{will-change:transform}
 .save-the-date .plx{will-change:transform}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
@@ -258,14 +258,13 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .eyebrow{font-size:.75rem;letter-spacing:.14em}
   .names{font-size:clamp(2.8rem,12.2cqw,8rem)}
   .hero-intro{margin-bottom:10px}
-  .hero-panels{top:25%;padding:0 4.5cqw;column-gap:4cqw}
+  .hero-panels{top:43%;padding:0 5.5cqw;column-gap:4.5cqw}
   .panel-kicker{font-size:.6rem;letter-spacing:.16em}
-  .panel-title{font-size:clamp(1.495rem,7.02cqw,1.95rem)}
-  .panel-rule{width:44px;margin:7px auto}
-  .panel-text{font-size:clamp(.85rem,2.9cqw,.95rem);line-height:1.6}
-  .save-the-date{top:12%}
-  .std-text{font-size:1.4rem}
-  .std-date{font-size:clamp(.85rem,2.9cqw,1rem)}
+  .panel-title{font-size:clamp(1.42rem,6.7cqw,1.85rem)}
+  .panel-text{font-size:clamp(.8rem,2.7cqw,.9rem);line-height:1.6}
+  .save-the-date{top:20%}
+  .std-text{font-size:clamp(1.3rem,5.8cqw,1.6rem)}
+  .std-date{font-size:clamp(.95rem,4.4cqw,1.15rem)}
 }
 
 /* full-screen / installed launch: keep edge UI clear of notches and the home
@@ -353,13 +352,11 @@ body.opened .invite{opacity:1;pointer-events:auto}
           <div class="panel" aria-hidden="true">
             <p class="panel-kicker plx plx-back" data-bind="panel2Kicker"></p>
             <p class="panel-title plx plx-mid" data-bind="panel2Title"></p>
-            <div class="panel-rule plx plx-mid"></div>
             <p class="panel-text plx plx-front" data-bind="panel2Text"></p>
           </div>
           <div class="panel" aria-hidden="true">
             <p class="panel-kicker plx plx-back" data-bind="panel3Kicker"></p>
             <p class="panel-title plx plx-mid" data-bind="panel3Title"></p>
-            <div class="panel-rule plx plx-mid"></div>
             <p class="panel-text plx plx-front" data-bind="panel3Text"></p>
           </div>
           <div class="sr-only">
@@ -373,8 +370,25 @@ body.opened .invite{opacity:1;pointer-events:auto}
         </div>
         <div class="save-the-date" aria-hidden="true">
           <p class="std-text plx plx-back" data-bind="saveTheDate">Save the Date</p>
-          <div class="std-divider plx plx-mid"></div>
-          <p class="std-date plx plx-front" data-bind="saveDate">17 . 01 . 2027</p>
+          <div class="std-divider plx plx-mid" aria-hidden="true">
+            <span class="std-rule"></span>
+            <svg class="std-flower" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+              <defs><path id="std-petal" d="M100 80C89 75 78 58 78 40C78 19 88 5 100 5C112 5 122 19 122 40C122 58 111 75 100 80Z"/></defs>
+              <g fill="currentColor">
+                <use href="#std-petal"/>
+                <use href="#std-petal" transform="rotate(45 100 100)"/>
+                <use href="#std-petal" transform="rotate(90 100 100)"/>
+                <use href="#std-petal" transform="rotate(135 100 100)"/>
+                <use href="#std-petal" transform="rotate(180 100 100)"/>
+                <use href="#std-petal" transform="rotate(225 100 100)"/>
+                <use href="#std-petal" transform="rotate(270 100 100)"/>
+                <use href="#std-petal" transform="rotate(315 100 100)"/>
+                <circle cx="100" cy="100" r="14"/>
+              </g>
+            </svg>
+            <span class="std-rule"></span>
+          </div>
+          <p class="std-date plx plx-front" data-bind="saveDate">17.01.2027</p>
         </div>
         <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"></path></svg></a>
       </div>
@@ -392,7 +406,8 @@ const CONFIG = {
   host: "Please join us in celebrating the",
   story: `In Vadodara, our paths remained apart,
 Till fate brought two wandering hearts to the UK.
-One Sunday, at eleven, began a story written in the stars.
+One Sunday, at eleven,
+began a story written in the stars.
 And little did we know, that moment held a universe yet to unfold.`,
   // Chapter 2 — placeholder copy for the two text panels (edit freely)
   panel2Kicker: "",
@@ -403,7 +418,7 @@ And little did we know, that moment held a universe yet to unfold.`,
   panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember.",
   // Save the date on the blush page
   saveTheDate: "Save the Date",
-  saveDate: "17 . 01 . 2027"
+  saveDate: "17.01.2027"
 };
 
 /* ═══════ bindings ═══════ */

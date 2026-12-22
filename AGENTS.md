@@ -45,7 +45,7 @@ index.html
 │       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 600svh)
 │       │   └── <header class="hero"> — sticky illustrated 2:3 scene stage + overlays,
 │       │       ├── .hero-content — centered intro + names (exits left on scroll)
-│       │       ├── .hero-story — 4-line story (types in, then exits left)
+│       │       ├── .hero-story — 5-line story (types in, then exits left)
 │       │       └── .hero-panels — chapter 2 blush scene + two parallax panels
 │   └── <audio id="bgm" loop preload="auto"> — base64 data-URI copy of assets/background.mp3
 └── <script> — all JS inline at end of body
@@ -68,6 +68,7 @@ dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendo
 | `--plum` | `#54283F` | Heritage plum — primary dark, headings, buttons |
 | `--rose` | `#A65F68` | Dusty rose — romantic accent, ampersand, dividers |
 | `--rose-deep` | `#84464F` | Text-safe dusty rose for small labels and eyebrows |
+| `--wine` | `#6E0B2E` | Deep wine — Save the Date title/date, divider line and flower |
 | `--oldrose` | `#E7C8C0` | Old rose — hero sky, icon chips, ghost-button hover |
 | `--saffron` | `#D99A42` | Saffron — sun, citrus motif, flowers, decorative accents |
 | `--parchment` | `#F3E9D8` | Aged parchment — page base background |
@@ -280,7 +281,7 @@ swaying via GSAP at independent rhythms.
 All copy lives inside `.hero-stage` over a clear sky pocket; nothing in JS
 draws or measures the art.
 The hero is **CSS-sticky inside `.hero-wrap`** and doubles as a scroll-driven
-four-phase transition: the invitation copy exits left (scrubbed), a four-line
+four-phase transition: the invitation copy exits left (scrubbed), a five-line
 story types itself in over ~8s once triggered, the story fades out as the
 scene crossfades to the blush arch plate (one triggered element, floored by
 scroll and snapped to the typing end at rest), and two text panels enter
@@ -312,10 +313,11 @@ pinned.
         <p class="sr-only" data-bind="story"></p>
       </div>
       <div class="hero-panels" aria-hidden="true">
-        <div class="panel" aria-hidden="true">…kicker (plx-back) / title + rule (plx-mid) / text (plx-front)…</div>
+        <div class="panel" aria-hidden="true">…kicker (plx-back) / title (plx-mid) / text (plx-front)…</div>
         <div class="panel" aria-hidden="true">…</div>
         <div class="sr-only">…plain-text copies of both panels…</div>
       </div>
+      <div class="save-the-date" aria-hidden="true">…title / divider (rules + inline SVG flower) / date…</div>
     </div>
   </header>
 </div>
@@ -330,11 +332,11 @@ pinned.
 - `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
 - `.hero-art .scene-blush` — chapter 2 plate (`assets/hero/scene-blush.webp`, 2048×3072, 2:3), placed **after the balloons** so it covers the old scene/overlays as it fades in. Starts at `opacity:0` and fades to `opacity:1` during the crossfade (opacity only; no live transform/filter/scale). `.chapter2-veil` is a sibling cream overlay (`#FFF8EC`) that blooms to `opacity:.2` at the midpoint and back to 0 to soften the hand-off; it sits under the text layers, inside `.hero-art`.
-- `.hero-panels` — chapter 2 copy layer, absolute in `.hero-stage` at `top:26%`, two-column grid (`minmax(0,1fr)` ×2) with `padding:0 6cqw` and `column-gap:5cqw`; each `.panel` is center-aligned and starts at `opacity:0` (both faded in in sequence — left first, then right — by the shared panels triggered element). Kicker/title/rule/body use `clamp(..., cqw, ...)` Della Respira, plum/ink with a subtle cream text-shadow for the blue-sky pocket. Each panel's text is split into `.plx-back` (kicker), `.plx-mid` (title + rule) and `.plx-front` (body) so GSAP can drift `y` to `−80 / −40 / −20` for parallax inside the panels' triggered element. `@container (max-width:520px)` tightens padding/gap/type on narrow stages. Visible panel text is `aria-hidden="true"` inside `.panel`; `.sr-only` holds plain-text copies for assistive tech.
-- `.save-the-date` — centered chapter-2 date block (`top:14%`, `12%` under `@container (max-width:520px)`) with `.std-text` (`.plx-back`), `.std-divider` (`.plx-mid`) and `.std-date` (`.plx-front`). It is revealed and parallax-drifts inside the **panels element** (`PANEL_AT = FADE_END`), sequenced first (`0 → 1.5s`) before the left/right name panels, with `.std-text`/`.std-divider`/`.std-date` drifting `y:0 → −22 / −18 / −10` (kept small so the title stays close to the divider while still giving subtle depth; divider margin `clamp(6px,1.1cqw,10px) auto`). Centered with `left:0; right:0; margin:0 auto` (no CSS transform) so GSAP can slide the whole block out with `xPercent:-170` in the outro element. Starts hidden in CSS and `gsap.set` pins its start state.
+- `.hero-panels` — chapter 2 copy layer, absolute in `.hero-stage` at `top:42%` (`43%` under `@container (max-width:520px)`), two-column grid (`minmax(0,1fr)` ×2) with `padding:0 7cqw` (`5.5cqw` under `@container (max-width:520px)`) and `column-gap:5cqw`; each `.panel` is left-aligned and starts at `opacity:0` (both faded in in sequence — left first, then right — by the shared panels triggered element). Kicker/title/body use `clamp(..., cqw, ...)` Della Respira, plum/ink with a subtle cream text-shadow for the blue-sky pocket (`panel-text` carries a `-.3em` top margin so it sits close under the name); there is no divider rule under the names. Each panel's text is split into `.plx-back` (kicker), `.plx-mid` (title) and `.plx-front` (body) so GSAP can drift `y` to `−80 / −40 / −20` for parallax inside the panels' triggered element. `@container (max-width:520px)` tightens padding/gap/type on narrow stages. Visible panel text is `aria-hidden="true"` inside `.panel`; `.sr-only` holds plain-text copies for assistive tech.
+- `.save-the-date` — centered chapter-2 date block (`top:20%` at every size) with `.std-text` (`.plx-back`), `.std-divider` (`.plx-mid`) and `.std-date` (`.plx-front`), all in `--wine`. It is revealed and parallax-drifts inside the **panels element** (`PANEL_AT = FADE_END`), sequenced first (`0 → 1.5s`) before the left/right name panels, with `.std-text`/`.std-divider`/`.std-date` drifting `y:0 → −22 / −18 / −10` (kept small so the title stays close to the divider while still giving subtle depth). `.std-divider` is a flex row: two 1px fading rules (`clamp(120px,32cqw,300px)` total width) around an inline 8-petal SVG flower (`clamp(13px,3.4cqw,21px)`, 8 rotated `<use>` copies of `#std-petal` + centre circle, `fill:currentColor` — redrawn from the supplied rosette: fat teardrop petals, r14 centre), with `gap:clamp(6px,1.3cqw,10px)` and `margin:clamp(5px,1.6cqw,10px) auto` — a wide line with tight spacing around the ornament. Centered with `left:0; right:0; margin:0 auto` (no CSS transform) so GSAP can slide the whole block out with `xPercent:-170` in the outro element. Starts hidden in CSS and `gsap.set` pins its start state.
 - `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
 - `.hero-content` — `inset:0`, full-stage 3-row grid (`1fr auto 1fr`) with centered items; `.hero-intro` (eyebrow `Please join us…` + occasion `Engagement of`) sits in row 1 bottom-aligned above the names, and `.names` sits in row 2 so it is exactly centered both horizontally and vertically. There is no divider/date/venue in the hero. GSAP owns the exit transform (no CSS transform on the element): `xPercent:0 → -170` (fully past the left edge).
-- `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(1.1rem,2.2cqw,1.5rem)/1.7`; `.story-line` blocks preserve the four hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
+- `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px; text-align:center`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(.968rem,1.936cqw,1.32rem)/1.7` (110% of the original size); `.story-line` blocks preserve the hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
 
 **Overlay placement (locked in % of the 2:3 stage)**
 
@@ -383,16 +385,16 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   automatically.
 
 **Hero story scroll transition (GSAP: ScrollTrigger)**
-- Four story lines live in `CONFIG.story` (newline-separated) and are bound to
+- Five story lines live in `CONFIG.story` (newline-separated) and are bound to
   `.story-text` (and its `.sr-only` twin) via `data-bind="story"`.
 - Chapter 2 panel copy lives in `CONFIG.panel2Kicker/panel2Title/panel2Text`
   and `panel3Kicker/panel3Title/panel3Text` (placeholders — edit freely) and
   binds via `data-bind` to the `.plx-*` elements and their `.sr-only` copies.
 - `heroStoryTransition()` (inside `initGsap()`, under
   `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`) splits the
-  text into `.story-line` → `.story-word` → `.ch` spans (176 chars currently).
+  text into `.story-line` → `.story-word` → `.ch` spans (210 chars currently).
   Do not split raw characters directly: newlines/words must stay grouped so
-  the four lines and natural word wrapping survive.
+  the five lines and natural word wrapping survive.
 - Initial state: `gsap.set(heroStory, {opacity:1})` reveals the pre-built
   story container (its characters are separately hidden), then
   `gsap.set(chars, {opacity:0, y:9})`. Use `gsap.set` + `tl.to(chars, …)` —
@@ -452,7 +454,7 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   paused GSAP timeline driven from `syncState`
   (`r = scrollProgress * tl.duration()`, mapped to effective time `t`):
   - Typing (`at = 0.35`, `end = 0.75`, `TYPE_SECONDS = 8`, `duration:.05`,
-    `stagger:{amount: TYPE_SECONDS - .05}` — 176 chars over ~8s) starts once
+    `stagger:{amount: TYPE_SECONDS - .05}` — 210 chars over ~8s) starts once
     when `t >= 0.35` (`TYPE_AT`) and self-plays at rest. Scroll floor:
     `floor = clamp((t - at) / (end - at), 0, 1)`; if it is ahead of the
     timeline's progress the element is moved forward to `floor` (never
@@ -545,7 +547,7 @@ the later component-animation step.
 The hero is the whole page: after the blue scene finishes, the view ends at
 the panels on the blush screen. There is no lower page — no Details, Dress
 Code, RSVP or footer section. `CONFIG` holds only the hero copy: the couple's
-names, the host line, the 4-line story, and the two chapter-2 panel captions.
+names, the host line, the 5-line story, and the two chapter-2 panel captions.
 
 ## Adding / Changing Content
 
