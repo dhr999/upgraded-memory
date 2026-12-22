@@ -42,18 +42,20 @@ index.html
 │   │   │   └── <div class="flap">  → <img>                    assets/envelope-flap.svg
 │   │   └── <p class="hint">Tap to open</p>
 │   └── <main class="invite"> — the invitation page
-│       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 600svh)
+│       ├── <div class="hero-wrap"> — scroll distance for the sticky hero (100lvh + 700svh)
 │       │   └── <header class="hero"> — sticky illustrated 2:3 scene stage + overlays,
 │       │       ├── .hero-content — centered intro + names (exits left on scroll)
-│       │       ├── .hero-story — 4-line story (types in, then exits left)
-│       │       └── .hero-panels — chapter 2 blush scene + two parallax panels
+│       │       ├── .hero-story — 5-line story (types in, then exits left)
+│       │       ├── .hero-panels — chapter 2 blush scene + two parallax panels
+│       │       ├── .save-the-date — Save the Date block on the blush scene
+│       │       └── .page4-content — closing copy on the arched page-4 plate (3 parallax layers + Google Maps link)
 │   └── <audio id="bgm" loop preload="auto"> — base64 data-URI copy of assets/background.mp3
 └── <script> — all JS inline at end of body
-    ├── CONFIG / TXT objects (single source of truth for copy, incl. story + panel 2/3 text)
+    ├── CONFIG / TXT objects (single source of truth for copy, incl. story + panel 2/3 text + page-4 copy)
     ├── data-bind hydration (declarative text injection)
     ├── intro sequence (starts bgm on tap/key) + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
     ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
-    ├── hero story transition (ScrollTrigger progress → timeline time: copy exits → triggered 8s story typing (scroll-floored; snaps fade element to typing end at rest) → triggered 1.5s text fade + blush scene crossfade (scroll-floored; snaps panels to fade end at rest) → triggered panels fade/drift on blue screen (scroll-floored; left panel first then right, both in one element; snaps end hold at rest) → end hold, no pin)
+    ├── hero story transition (ScrollTrigger progress → timeline time: copy exits → triggered 8s story typing (scroll-floored; snaps fade element to typing end at rest) → triggered 1.5s text fade + blush scene crossfade (scroll-floored; snaps panels to fade end at rest) → triggered panels fade/drift on blue screen (Save the Date → Sofia → Luca in one element; scroll-floored; snaps end hold at rest) → triggered panels exit + page-4 background soft-fade (one element; scroll-floored; snaps copy to background end at rest) → triggered page-4 copy entrance (message → date/time → divider/location, 3 parallax layers in one element; scroll-floored; snaps end hold at rest) → end hold, no pin)
     └── IntersectionObserver scroll-reveal (.rv → .rv.in)
 
 dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendor/ScrollTrigger.min.js
@@ -68,6 +70,8 @@ dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendo
 | `--plum` | `#54283F` | Heritage plum — primary dark, headings, buttons |
 | `--rose` | `#A65F68` | Dusty rose — romantic accent, ampersand, dividers |
 | `--rose-deep` | `#84464F` | Text-safe dusty rose for small labels and eyebrows |
+| `--wine` | `#6E0B2E` | Deep wine — Save the Date title/date, divider line and flower |
+| `--crimson` | `#D02231` | Chapter 3 closing copy, date/time and location (divider uses supplied `#FF6C8A`) |
 | `--oldrose` | `#E7C8C0` | Old rose — hero sky, icon chips, ghost-button hover |
 | `--saffron` | `#D99A42` | Saffron — sun, citrus motif, flowers, decorative accents |
 | `--parchment` | `#F3E9D8` | Aged parchment — page base background |
@@ -280,14 +284,16 @@ swaying via GSAP at independent rhythms.
 All copy lives inside `.hero-stage` over a clear sky pocket; nothing in JS
 draws or measures the art.
 The hero is **CSS-sticky inside `.hero-wrap`** and doubles as a scroll-driven
-four-phase transition: the invitation copy exits left (scrubbed), a four-line
+multi-chapter transition: the invitation copy exits left (scrubbed), a five-line
 story types itself in over ~8s once triggered, the story fades out as the
 scene crossfades to the blush arch plate (one triggered element, floored by
-scroll and snapped to the typing end at rest), and two text panels enter
-on the left/right halves, left first then right, each fading in with its
-parallax depth layers (one triggered element for both panels, floored by
-scroll and snapped to the end hold at rest) — all while the hero stays
-pinned.
+scroll and snapped to the typing end at rest), Save the Date and two text
+panels enter, Save the Date first then left then right, each fading in with
+its parallax depth layers (one triggered element, floored by scroll and
+snapped to the end hold at rest), the panels exit left as the tall arched
+page-4 plate soft-fades in (one triggered element), and the closing copy
+enters on the arch in three parallax layers — message, then date/time, then
+divider/location (one triggered element) — all while the hero stays pinned.
 
 **Markup**
 ```html
@@ -304,6 +310,7 @@ pinned.
         <img class="balloon balloon-green" data-src="assets/hero/balloon-sage.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
         <img class="balloon balloon-blue" data-src="assets/hero/balloon-blue.svg" alt="" draggable="false" decoding="async" fetchpriority="low">
         <img class="scene scene-blush" data-src="assets/hero/scene-blush.webp" alt="" draggable="false" decoding="async" fetchpriority="low">
+        <img class="scene scene-page4" data-src="assets/page-4.webp" alt="" draggable="false" decoding="async" fetchpriority="low">
         <div class="chapter2-veil"></div>
       </div>
       <div class="hero-content">…hero-intro (eyebrow / occasion) + names…</div>
@@ -312,17 +319,19 @@ pinned.
         <p class="sr-only" data-bind="story"></p>
       </div>
       <div class="hero-panels" aria-hidden="true">
-        <div class="panel" aria-hidden="true">…kicker (plx-back) / title + rule (plx-mid) / text (plx-front)…</div>
+        <div class="panel" aria-hidden="true">…kicker (plx-back) / title (plx-mid) / text (plx-front)…</div>
         <div class="panel" aria-hidden="true">…</div>
         <div class="sr-only">…plain-text copies of both panels…</div>
       </div>
+      <div class="save-the-date" aria-hidden="true">…title / divider (rules + inline SVG flower) / date…</div>
+      <div class="page4-content" aria-hidden="true">…message (plx-back) / date + time (plx-mid) / divider + waiting + place + Google Maps link (plx-front)…</div>
     </div>
   </header>
 </div>
 ```
 
 **Layout & responsive**
-- `.hero-wrap` — `height:calc(100vh + 600vh); height:calc(100lvh + 600svh)`. It supplies the scroll distance (600svh) for the sticky hero; across the 4.48-unit timeline that gives a calmer ~134svh per unit pace so a single swipe/fling does not rush through multiple chapters. There is **no JS pin** and no ScrollTrigger pin-spacer.
+- `.hero-wrap` — `height:calc(100vh + 700vh); height:calc(100lvh + 700svh)`. It supplies the scroll distance (700svh) for the sticky hero; across the 5.38-unit timeline that gives a calmer ~130svh per unit pace so a single swipe/fling does not rush through multiple chapters. There is **no JS pin** and no ScrollTrigger pin-spacer.
 - `.hero` — `position:sticky; top:0; height:var(--sh)` with `--sh:100lvh`; flex-centered, `overflow:hidden`, `isolation:isolate`, pink fallback `#e7a5bb`. Sizing to `100lvh` (large viewport, toolbars hidden) means when mobile browser bars slide away mid-scroll the already-tall hero covers the taller viewport — no white gap at the bottom and no layout jump. `--sw` / `--sh` define the stage size:
   - narrower than 2:3 (phones): `--sw:100vw; --sh:100lvh` — the stage is the full viewport and `.scene` `object-fit: cover` fills it edge to edge, cropping the art's side margins only (no letterbox bands, no mask fade).
   - 2:3 and wider (`@media (min-aspect-ratio:2/3)`): `--sh:max(100lvh,640px); --sw:calc(var(--sh)*2/3)`.
@@ -330,11 +339,16 @@ pinned.
 - `.hero-stage` — `position:relative; container-type:size`; typography scales with `cqw` via `clamp()`. On phones `cqw` tracks viewport width.
 - `.hero-art .scene` — `inset:0; width/height:100%; object-fit:cover` (full-bleed cover in both modes; poster mode's 2:3 stage matches the art exactly).
 - `.hero-art .scene-blush` — chapter 2 plate (`assets/hero/scene-blush.webp`, 2048×3072, 2:3), placed **after the balloons** so it covers the old scene/overlays as it fades in. Starts at `opacity:0` and fades to `opacity:1` during the crossfade (opacity only; no live transform/filter/scale). `.chapter2-veil` is a sibling cream overlay (`#FFF8EC`) that blooms to `opacity:.2` at the midpoint and back to 0 to soften the hand-off; it sits under the text layers, inside `.hero-art`.
-- `.hero-panels` — chapter 2 copy layer, absolute in `.hero-stage` at `top:26%`, two-column grid (`minmax(0,1fr)` ×2) with `padding:0 6cqw` and `column-gap:5cqw`; each `.panel` is center-aligned and starts at `opacity:0` (both faded in in sequence — left first, then right — by the shared panels triggered element). Kicker/title/rule/body use `clamp(..., cqw, ...)` Della Respira, plum/ink with a subtle cream text-shadow for the blue-sky pocket. Each panel's text is split into `.plx-back` (kicker), `.plx-mid` (title + rule) and `.plx-front` (body) so GSAP can drift `y` to `−80 / −40 / −20` for parallax inside the panels' triggered element. `@container (max-width:520px)` tightens padding/gap/type on narrow stages. Visible panel text is `aria-hidden="true"` inside `.panel`; `.sr-only` holds plain-text copies for assistive tech.
-- `.save-the-date` — centered chapter-2 date block (`top:14%`, `12%` under `@container (max-width:520px)`) with `.std-text` (`.plx-back`), `.std-divider` (`.plx-mid`) and `.std-date` (`.plx-front`). It is revealed and parallax-drifts inside the **panels element** (`PANEL_AT = FADE_END`), sequenced first (`0 → 1.5s`) before the left/right name panels, with `.std-text`/`.std-divider`/`.std-date` drifting `y:0 → −22 / −18 / −10` (kept small so the title stays close to the divider while still giving subtle depth; divider margin `clamp(6px,1.1cqw,10px) auto`). Centered with `left:0; right:0; margin:0 auto` (no CSS transform) so GSAP can slide the whole block out with `xPercent:-170` in the outro element. Starts hidden in CSS and `gsap.set` pins its start state.
+- `.hero-art .scene-page4` — the tall arched page-4 plate (`assets/page-4.webp`, 899×2000, hanging lamps + ribbons), placed **after `.scene-blush`** (and after the balloons) so its fade covers the first two scenes and all overlays. It uses the shared `.scene` `object-fit:cover` rule: on phones the full-bleed stage crops the tall plate slightly top/bottom, on poster mode the 2:3 stage crops it vertically and the side bars show the blurred blush backdrop. Starts at `opacity:0` and soft-fades `0 → 1` inside the page-4 background element (opacity only; no live transform/filter/scale).
+- `.hero-panels` — chapter 2 copy layer, absolute in `.hero-stage` at `top:42%` (`43%` under `@container (max-width:520px)`), two-column grid (`minmax(0,1fr)` ×2) with `padding:0 7cqw` (`5.5cqw` under `@container (max-width:520px)`) and `column-gap:5cqw`; each `.panel` is left-aligned and starts at `opacity:0` (both faded in in sequence — left first, then right — by the shared panels triggered element). Kicker/title/body use `clamp(..., cqw, ...)` Della Respira, plum/ink with a subtle cream text-shadow for the blue-sky pocket (`panel-text` carries a `-.3em` top margin so it sits close under the name); there is no divider rule under the names. Each panel's text is split into `.plx-back` (kicker), `.plx-mid` (title) and `.plx-front` (body) so GSAP can drift `y` to `−80 / −40 / −20` for parallax inside the panels' triggered element. `@container (max-width:520px)` tightens padding/gap/type on narrow stages. Visible panel text is `aria-hidden="true"` inside `.panel`; `.sr-only` holds plain-text copies for assistive tech.
+- `.save-the-date` — centered chapter-2 date block (`top:20%` at every size) with `.std-text` (`.plx-back`), `.std-divider` (`.plx-mid`) and `.std-date` (`.plx-front`), all in `--wine`. It is revealed and parallax-drifts inside the **panels element** (`PANEL_AT = FADE_END`), sequenced first (`0 → 1.5s`) before the left/right name panels, with `.std-text`/`.std-divider`/`.std-date` drifting `y:0 → −22 / −18 / −10` (kept small so the title stays close to the divider while still giving subtle depth). `.std-divider` is a flex row: two 1px fading rules (`clamp(120px,32cqw,300px)` total width) around an inline 8-petal SVG flower (`clamp(13px,3.4cqw,21px)`, 8 rotated `<use>` copies of `#std-petal` + centre circle, `fill:currentColor` — redrawn from the supplied rosette: fat teardrop petals, r14 centre), with `gap:clamp(6px,1.3cqw,10px)` and `margin:clamp(5px,1.6cqw,10px) auto` — a wide line with tight spacing around the ornament. Centered with `left:0; right:0; margin:0 auto` (no CSS transform) so GSAP can slide the whole block out with `xPercent:-170` in the page-4 background element. Starts hidden in CSS and `gsap.set` pins its start state.
+- `.page4-content` — chapter 3 closing copy, absolute in `.hero-stage` at `top:calc(40% + 1cm)` (a 1cm downward offset of the whole block), `width:min(82%,560px)` centered, `pointer-events:none`. All blocks start `opacity:0` and `gsap.set` pins their start offsets; the single page-4 copy element rises them to `y:0` in sequence. Three parallax layers:
+  - `.p4-message` (`.plx-back`, `clamp(1.08rem,6cqw,2.4rem)/1.35`, `y +54 → 0`): binds `CONFIG.page4Message`.
+  - `.p4-date` + `.p4-time` (`.plx-mid`, date `clamp(1.05rem,5.4cqw,2.2rem)/1.15` letter-spacing `.12em`, time `clamp(.6rem,2.6cqw,.95rem)/1.6` letter-spacing `.2em`, both uppercase; `y +34 → 0`): date binds `saveDate` (shared with the Save the Date block), time binds `CONFIG.page4Time`.
+  - `.p4-divider` + `.p4-waiting` + `.p4-place` + `.p4-map` (`.plx-front`, `y +16 → 0`): the divider is the supplied vector path in `viewBox="11 0 84.25 5"` (cropped to the line + rosette), `fill:currentColor`, colour `#FF6C8A`, width `clamp(150px,50cqw,300px)`; `.p4-waiting` binds `CONFIG.page4Waiting`; `.p4-place` is a centered flex row with the supplied `place_icon.svg` pin (`clamp(9px,2.1cqw,13px)`, `#706D68`) + `CONFIG.page4Venue`. Both below-divider lines are larger than `.p4-time` (`clamp(.78rem,3.4cqw,1.15rem)`). Below `.p4-place`, `.p4-map` is a centered clickable Google Maps link (supplied pin logo inline `<svg>`, `clamp(38px,10cqw,56px)`, `margin:clamp(10px,3.6cqw,14px) auto 0`, hover/focus scale on the inner SVG only so GSAP keeps owning the wrapper's transform) that opens `https://www.google.com/maps/dir/?api=1&destination=<encoded page4Venue>` in a new tab (`target="_blank" rel="noopener noreferrer"`, `aria-label`); `.page4-content` is `pointer-events:none`, so `.p4-map` sets `pointer-events:auto` and is disabled while the wrapper is `aria-hidden="true"`. Copy uses `var(--crimson)` (`#D02231`, sampled from the reference) and Della Respira. The wrapper's `aria-hidden` is toggled from `PAGE4_TEXT_AT`; its text is normal accessible text (no character split, no `.sr-only` duplicate needed).
 - `.hero-art .scene-front` — a second copy of `scene.svg` layered between the bunting and the balloons, masked to the top arch wall (the cream/yellow scalloped band and corner florals) with an inline SVG mask sized `cover` / centered so it follows the scene's `object-fit:cover` crop on every aspect ratio. The bunting ends (pins, upper string, top of the chains) sit behind this wall, so the garland appears hung behind the arch instead of drawn over the wall. The mask only covers wall pixels (plus a few px into the pink, where the duplicate scene pixels are identical and invisible), so no seam shows and no bunting over open sky is clipped. If `scene.svg` is replaced or its arch moves, regenerate the mask path from the new wall contour.
 - `.hero-content` — `inset:0`, full-stage 3-row grid (`1fr auto 1fr`) with centered items; `.hero-intro` (eyebrow `Please join us…` + occasion `Engagement of`) sits in row 1 bottom-aligned above the names, and `.names` sits in row 2 so it is exactly centered both horizontally and vertically. There is no divider/date/venue in the hero. GSAP owns the exit transform (no CSS transform on the element): `xPercent:0 → -170` (fully past the left edge).
-- `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(1.1rem,2.2cqw,1.5rem)/1.7`; `.story-line` blocks preserve the four hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
+- `.hero-story` — `left:50%; top:34.2%; transform:translateX(-50%); width:90%; max-width:680px; text-align:center`, `opacity:0` in CSS until GSAP initialises it. `.story-text` uses Della Respira `clamp(.968rem,1.936cqw,1.32rem)/1.7` (110% of the original size); `.story-line` blocks preserve the hard line breaks, `.story-word` (`inline-block; white-space:nowrap`) keeps words unbroken while lines still wrap naturally, `.ch` is the per-character span. `.sr-only` holds a plain-text copy for assistive tech.
 
 **Overlay placement (locked in % of the 2:3 stage)**
 
@@ -383,16 +397,23 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   automatically.
 
 **Hero story scroll transition (GSAP: ScrollTrigger)**
-- Four story lines live in `CONFIG.story` (newline-separated) and are bound to
+- Five story lines live in `CONFIG.story` (newline-separated) and are bound to
   `.story-text` (and its `.sr-only` twin) via `data-bind="story"`.
 - Chapter 2 panel copy lives in `CONFIG.panel2Kicker/panel2Title/panel2Text`
   and `panel3Kicker/panel3Title/panel3Text` (placeholders — edit freely) and
   binds via `data-bind` to the `.plx-*` elements and their `.sr-only` copies.
+- Chapter 3 closing copy lives in `CONFIG.page4Message`, `page4Time`,
+  `page4Waiting`, `page4Venue` and `mapUrl` (edit freely); the date reuses
+  `CONFIG.saveDate`. Each binds via `data-bind` to its `.p4-*` element. The
+  page-4 map icon's link is the editable `CONFIG.mapUrl` variable near the top
+  of the script (`href` is assigned from it on load); when `mapUrl` is blank it
+  falls back to the Google Maps directions URL built from
+  `encodeURIComponent(CONFIG.page4Venue)`.
 - `heroStoryTransition()` (inside `initGsap()`, under
   `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`) splits the
-  text into `.story-line` → `.story-word` → `.ch` spans (176 chars currently).
+  text into `.story-line` → `.story-word` → `.ch` spans (210 chars currently).
   Do not split raw characters directly: newlines/words must stay grouped so
-  the four lines and natural word wrapping survive.
+  the five lines and natural word wrapping survive.
 - Initial state: `gsap.set(heroStory, {opacity:1})` reveals the pre-built
   story container (its characters are separately hidden), then
   `gsap.set(chars, {opacity:0, y:9})`. Use `gsap.set` + `tl.to(chars, …)` —
@@ -407,8 +428,9 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   a gap. The timeline is built paused first, `total = tl.duration()` is
   taken, then the trigger is created. It owns only the copy exit and the end
   hold; the story typing, the text fade + blue-scene crossfade, the panels
-  element (Save the Date, Sofia, Luca), and the outro (panels text exit +
-  page-4 soft-fade) are four separate triggered timelines:
+  element (Save the Date, Sofia, Luca), the page-4 background element (panels
+  text exit + plate soft-fade), and the page-4 copy element (message →
+  date/time → divider/location) are five separate triggered timelines:
   - `0 → 0.4`: `.hero-content` exits left (`xPercent:-170`, `opacity:0`,
     `ease:'power1.in'`).
   - `0.35 → 0.75`: the typing element trigger/span (`TYPE_AT → TYPE_END`);
@@ -434,25 +456,39 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
       (`ease:'power1.out'`) while its parallax layers drift `y:0 → −80`
       (`.plx-back`), `−40` (`.plx-mid`), `−20` (`.plx-front`).
     - `3 → 4.5s`: the right `.panel` (Luca) does the same.
-  - `2.28 → 4.38`: outro element trigger/span (`OUTRO_AT = PANEL_END` →
-    `OUTRO_END`, `OUTRO_SECONDS = 2.1` = `TEXT_EXIT_SECONDS 0.6` +
-    `PAGE4_SECONDS 1.5`). At rest the single timeline plays:
+  - `2.28 → 4.38`: page-4 background element trigger/span (`PAGE4_BG_AT =
+    PANEL_END` → `PAGE4_BG_END`, `PAGE4_BG_SECONDS = 2.1` =
+    `TEXT_EXIT_SECONDS 0.6` + `PAGE4_SECONDS 1.5`). At rest the single timeline
+    plays:
     - `0 → 0.6s`: both `.panel`s and `.save-the-date` slide left and fade out
       together (`xPercent:-170`, `opacity:0`, `ease:'power1.in'`) so page-4
       lands on a clean scene instead of fading over visible copy.
-    - `0.6 → 2.1s`: `.scene-page4` (`assets/page-4.png`) soft-fades
+    - `0.6 → 2.1s`: `.scene-page4` (`assets/page-4.webp`) soft-fades
       `opacity:0 → 1` (`ease:'none'`, `PAGE4_SECONDS = 1.5`) over the finished
-      panels as the final full-screen chapter.
+      panels as the tall arched chapter.
     One trigger/floor/snap means the text exit flows straight into the
-    page-4 fade as one element; a scroll floor maps linearly across the whole
-    2.1s timeline.
-  - `4.38 → 4.48`: hold on the finished page-4 before the wrapper releases.
-- The four triggered elements are built by a shared
+    page-4 background fade as one element; a scroll floor maps linearly
+    across the whole 2.1s timeline.
+  - `4.38 → 5.28`: page-4 copy element trigger/span (`PAGE4_TEXT_AT =
+    PAGE4_BG_END` → `PAGE4_TEXT_END`, `PAGE4_TEXT_SECONDS = 2.2` at rest,
+    `P4_LAYER_SECONDS = 1.1` per layer; the span is 0.9 timeline units). At
+    rest the single timeline plays in order:
+    - `0 → 1.1s`: `.p4-message` fades `opacity:0 → 1` while rising `y:+54 → 0`
+      (`ease:'power1.out'`).
+    - `0.55 → 1.65s`: `.p4-date` and `.p4-time` fade in while rising
+      `y:+34 → 0`.
+    - `1.1 → 2.2s`: `.p4-divider`, `.p4-waiting`, `.p4-place` and `.p4-map`
+      fade in while rising `y:+16 → 0`.
+    The different rise distances give the three layers their parallax; one
+    floor/one snap animates the whole closing block, and at rest it still
+    arrives message → date/time → divider/location.
+  - `5.28 → 5.38`: hold on the finished page-4 copy before the wrapper releases.
+- The five triggered elements are built by a shared
   `addElement(at, end, build, onDone)` helper into `elements`, each with a
   paused GSAP timeline driven from `syncState`
   (`r = scrollProgress * tl.duration()`, mapped to effective time `t`):
   - Typing (`at = 0.35`, `end = 0.75`, `TYPE_SECONDS = 8`, `duration:.05`,
-    `stagger:{amount: TYPE_SECONDS - .05}` — 176 chars over ~8s) starts once
+    `stagger:{amount: TYPE_SECONDS - .05}` — 210 chars over ~8s) starts once
     when `t >= 0.35` (`TYPE_AT`) and self-plays at rest. Scroll floor:
     `floor = clamp((t - at) / (end - at), 0, 1)`; if it is ahead of the
     timeline's progress the element is moved forward to `floor` (never
@@ -471,14 +507,20 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
     linearly onto the full 4.5s timeline, so at one-third span Save the Date
     is complete and Sofia is starting, at two-thirds Sofia is complete and
     Luca is starting, and all are guaranteed complete by `2.28`).
-  - Outro (`at = 2.28`, `end = 4.38`, `OUTRO_SECONDS = 2.1`): one timeline
-    owns both the panels text exit and the page-4 fade. Both `.panel`s and
-    `.save-the-date` slide left and fade out together (`xPercent:-170`,
-    `opacity:0`, `ease:'power1.in'`, duration `0.6s`) at `0 → 0.6s`; then
-    `.scene-page4` soft-fades `opacity:0 → 1` (`ease:'none'`, duration
-    `PAGE4_SECONDS = 1.5`) at `0.6 → 2.1s`. Starts once at `OUTRO_AT` and
-    plays on its own at rest, floored across `2.28 → 4.38` (floor maps
-    linearly onto the full 2.1s timeline).
+  - Page-4 background (`at = 2.28`, `end = 4.38`, `PAGE4_BG_SECONDS = 2.1`):
+    one timeline owns both the panels text exit and the page-4 plate fade. Both
+    `.panel`s and `.save-the-date` slide left and fade out together
+    (`xPercent:-170`, `opacity:0`, `ease:'power1.in'`, duration `0.6s`) at
+    `0 → 0.6s`; then `.scene-page4` soft-fades `opacity:0 → 1` (`ease:'none'`,
+    duration `PAGE4_SECONDS = 1.5`) at `0.6 → 2.1s`. Starts once at
+    `PAGE4_BG_AT` and plays on its own at rest, floored across `2.28 → 4.38`
+    (floor maps linearly onto the full 2.1s timeline).
+  - Page-4 copy (`at = 4.38`, `end = 5.28`, `PAGE4_TEXT_SECONDS = 2.2`): one
+    timeline owns the message, date/time and divider/location layers; starts
+    once at `PAGE4_TEXT_AT` and plays on its own at rest, floored across
+    `4.38 → 5.28` (floor maps linearly onto the full 2.2s timeline, so at the
+    span's midpoint the message is complete and the divider/location layer is
+    entering, and all layers are guaranteed complete by `5.28`).
   - Snap mapping (no post-element dead band): each element records
     `el.snap = {r: currentR, c: el.end}` when its timeline auto-completes at
     rest while `currentT` is in `[el.at, el.end)`. For a raw scroll `r`,
@@ -490,38 +532,47 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
     (the jump from `t = r_p` to `0.75` is visually identical: full story on
     pink, fade progress 0); after the fade it starts the panels element
     immediately (blue screen, Save the Date/Sofia/Luca hidden → `1.55`+);
-    after the panels it starts the outro element (text exit + page-4 fade
-    from `2.28`+); after the outro it reaches the end hold. Rushing ahead to a span's end
-    completes that element by scroll floor, so no snap is recorded and the
-    timeline stays linear both ways.
+    after the panels it starts the page-4 background element (text exit +
+    plate fade from `2.28`+); after the background it starts the page-4 copy
+    element (from `4.38`+); after the copy it reaches the end hold. Rushing
+    ahead to a span's end completes that element by scroll floor, so no snap
+    is recorded and the timeline stays linear both ways.
   - Resets: scrolling back so effective `t < el.at` resets that element
     (pause(0) and clear its snap) while earlier elements stay complete as
     long as effective time is still past their own triggers. E.g. below
     `1.55` (`FADE_END`) resets the panels element (Save the Date, Sofia,
     Luca) while the fade/crossfade stays complete; below `2.28` (`PANEL_END`)
-    resets the outro (text exit + page-4 fade) while the panels stay complete;
-    below `0.75` (`TYPE_END`) resets the fade element, panels and outro while
-    typing stays complete (typed chars never rewind); below `0.35` (`TYPE_AT`)
-    resets typing as well so re-entering the chapter replays the whole
-    sequence.
+    resets the page-4 background (text exit + plate fade) and the page-4 copy
+    while the panels stay complete; below `4.38` (`PAGE4_TEXT_AT`) resets the
+    page-4 copy while the page-4 background stays complete; below `0.75`
+    (`TYPE_END`) resets the fade element, panels, page-4 background and page-4
+    copy while typing stays complete (typed chars never rewind); below `0.35`
+    (`TYPE_AT`) resets typing as well so re-entering the chapter replays the
+    whole sequence.
 - `scrollTrigger.onUpdate` / `onRefresh` call `syncState`, which maps scroll
   progress to effective timeline time (applying the snaps), sets
-  `tl.time()`, toggles `aria-hidden`, and starts/floors/resets all four
+  `tl.time()`, toggles `aria-hidden`, and starts/floors/resets all five
   elements. `.hero-story` is exposed from the typing trigger until the fade
   element completes (hidden by its `onDone` / when its progress reaches 1);
   `.hero-panels` and `.save-the-date` are exposed once `t >= PANEL_AT` (1.55)
-  and hidden again once the outro's text exit completes (outro timeline time
-  `>= TEXT_EXIT_SECONDS`, i.e. 0.6s into the outro span), so screen readers
-  get the `.sr-only` copies only while each chapter is on screen.
+  and hidden again once the page-4 background's text exit completes
+  (background timeline time `>= TEXT_EXIT_SECONDS`, i.e. 0.6s into that
+  span), so screen readers get the `.sr-only` copies only while each chapter
+  is on screen. `.page4-content` is exposed once `t >= PAGE4_TEXT_AT` (4.38)
+  and hidden below, so the closing copy is announced only when it is on
+  screen; its `.p4-map` link is the only interactive element there and gets
+  `pointer-events:auto` only while the wrapper is not `aria-hidden`.
 - Reversing scroll reverses the scrubbed master phases (the copy exit);
-  the typing, fade + crossfade, panels and outro elements stay complete when
-  scrolling back inside their spans and reset below their triggers, so
-  re-entering replays them. All four chapter elements are time-based one-shots
-  at rest with scroll floors and snaps; the copy exit remains scroll-driven.
+  the typing, fade + crossfade, panels, page-4 background and page-4 copy
+  elements stay complete when scrolling back inside their spans and reset
+  below their triggers, so re-entering replays them. All five chapter
+  elements are time-based one-shots at rest with scroll floors and snaps; the
+  copy exit remains scroll-driven.
 - `prefers-reduced-motion: reduce`: CSS sets `.hero-wrap{height:auto}` and
   `.hero{position:relative}` (no dead sticky scroll), matchMedia creates no
-  timeline, `.hero-story`, `.scene-blush`, `.hero-backdrop-next` and
-  `.hero-panels` all stay hidden and the normal hero invitation remains.
+  timeline, `.hero-story`, `.scene-blush`, `.hero-backdrop-next`,
+  `.hero-panels`, `.scene-page4` and `.page4-content` all stay hidden and the
+  normal hero invitation remains.
 
 **Hero palette & legibility**: eyebrow `#143f63`, names `--navy` with subtle
 cream text-shadow, `&` `#23608f`, occasion `--ink`. `@container (max-width:
@@ -541,11 +592,14 @@ and `petal-{1,2,3}.svg` are processed and trimmed but **not placed** in the
 hero yet — the scene plate already carries corner florals, and these are for
 the later component-animation step.
 
-### Hero story & panels (content)
-The hero is the whole page: after the blue scene finishes, the view ends at
-the panels on the blush screen. There is no lower page — no Details, Dress
-Code, RSVP or footer section. `CONFIG` holds only the hero copy: the couple's
-names, the host line, the 4-line story, and the two chapter-2 panel captions.
+### Hero story, panels & page 4 (content)
+The hero is the whole page: after the blue-scene panels, the view continues to
+the tall arched page-4 chapter (plate soft-fade, then the closing copy), where
+the scroll ends. There is no lower page — no Details, Dress Code, RSVP or
+footer section. `CONFIG` holds all copy: the couple's names, the host line, the
+5-line story, the two chapter-2 panel captions, the Save the Date title/date,
+and the chapter-3 closing message / time / waiting line / venue (placeholders —
+edit freely).
 
 ## Adding / Changing Content
 
@@ -553,8 +607,9 @@ names, the host line, the 4-line story, and the two chapter-2 panel captions.
 2. **Fonts** → swap Google Fonts URL in `<head>` + update `--script` / `--serif` / `--sans` (now Della Respira for serif/sans, Great Vibes for names only).
 3. **Colors** → edit `:root` custom properties.
 4. **Envelope artwork** → replace `assets/envelope-body.svg` / `assets/envelope-flap.svg` (keep the 2:1 `1774×887` viewBox and the flat flap edge at 3.44%). The `.bg` still crops `assets/envelope-body.webp`; re-check it if the petals move.
-5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`. If the SVG embeds its raster as both `href` and `xlink:href`, keep only `href` — `scene.svg` was halved from ~6 MB to ~3 MB by dropping the duplicate data URI; a duplicate doubles the download for no benefit in modern browsers. Chapter 2's plate is `assets/hero/scene-blush.webp` (2048×3072, 2:3, ~474 KB — converted from the supplied embedded-PNG SVG); `.scene-blush` reads that URL while `.hero-backdrop-next` reads `assets/hero/scene-blush-blur.webp`. Keep the new plate 2:3 and in the same composition (clear sky pocket in the upper half) if the panel placement should stay unchanged, and regenerate the pre-blurred backdrop asset from it (192×288, blur/brightness/saturation baked in; no live CSS filter).
-6. **Hero story & chapter 2 panels** → edit `CONFIG.story` (one line per hard line break; keep `TXT.story = CONFIG.story`). `.story-text` and `.sr-only` both use `data-bind="story"` and are re-split into lines/words/chars on load. No markup changes needed. Edit `CONFIG.panel2*/panel3*` for the two panel captions/body; check wrapping on narrow stages (panel body has a 2-column layout down to ~320px).
+5. **Hero scene** → replace `assets/hero/scene.svg` (keep 2:3, 1024×1536) and adjust the `.hero-art .*` percentage rules if the composition moves. Overlay art and flower assets live in `assets/hero/`. If the SVG embeds its raster as both `href` and `xlink:href`, keep only `href` — `scene.svg` was halved from ~6 MB to ~3 MB by dropping the duplicate data URI; a duplicate doubles the download for no benefit in modern browsers. Chapter 2's plate is `assets/hero/scene-blush.webp` (2048×3072, 2:3, ~474 KB — converted from the supplied embedded-PNG SVG); `.scene-blush` reads that URL while `.hero-backdrop-next` reads `assets/hero/scene-blush-blur.webp`. Keep the new plate 2:3 and in the same composition (clear sky pocket in the upper half) if the panel placement should stay unchanged, and regenerate the pre-blurred backdrop asset from it (192×288, blur/brightness/saturation baked in; no live CSS filter). Chapter 3's plate is `assets/page-4.webp` (899×2000, tall arch with hanging lamps and ribbons); keep it tall (~0.45 aspect) with a clear arch interior for `.page4-content`, and re-check the text placement if the arch or ribbons move.
+6. **Hero story, chapter 2 panels & chapter 3 copy** → edit `CONFIG.story` (one line per hard line break; keep `TXT.story = CONFIG.story`). `.story-text` and `.sr-only` both use `data-bind="story"` and are re-split into lines/words/chars on load. No markup changes needed. Edit `CONFIG.panel2*/panel3*` for the two panel captions/body, and `CONFIG.page4Message/page4Time/page4Waiting/page4Venue` for the closing copy (the date reuses `CONFIG.saveDate`); check wrapping on narrow stages (panel body has a 2-column layout down to ~320px, page-4 copy is one centered column).
+7. **Chapter 3 divider / pin icon / map link** → `.p4-divider` embeds the supplied divider as one inline vector `<path>` (`viewBox="11 0 84.25 5"` cropped to the line + rosette, `fill:currentColor`, colour `#FF6C8A`); `.p4-pin` embeds the supplied `place_icon.svg` path (`#706D68`); `.p4-map` embeds the supplied Google Maps pin SVG (`viewBox="-55.5 0 367 367"`). The divider and pin are decorative (`aria-hidden="true"`), size via CSS (`clamp(150px,50cqw,300px)` / `clamp(9px,2.1cqw,13px)`); the map link's accessible name is its `aria-label` and its `href` comes from `CONFIG.mapUrl` or `CONFIG.page4Venue`.
 
 ---
 
@@ -570,8 +625,8 @@ names, the host line, the 4-line story, and the two chapter-2 panel captions.
 
 ## Accessibility & Motion
 
-- `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story/chapter-2 timeline is not created (normal hero copy stays visible; story, blush scene and panels stay hidden).
-- Hero story & panels: `.hero-story` is `aria-hidden="true"` before the typing trigger and after the fade element completes (exposed while the story is visible, including while typing or fading is rushed ahead by scroll), and `.hero-panels` / `.save-the-date` are `aria-hidden="true"` until the panels element's trigger (`t >= 1.55`) and again once the outro's text exit completes (0.6s into the outro timeline); visible animated text is `aria-hidden="true"` and `.sr-only` plain-text copies carry each chapter for screen readers.
+- `prefers-reduced-motion: reduce` → intro skips animation, instant reveal; all transitions/animations disabled via the media query near the end of the style block; `.hero-wrap{height:auto}` / `.hero{position:relative}` remove the sticky scroll distance and the story/chapter timeline is not created (normal hero copy stays visible; story, blush scene, panels, page-4 plate and closing copy stay hidden).
+- Hero story, panels & page 4: `.hero-story` is `aria-hidden="true"` before the typing trigger and after the fade element completes (exposed while the story is visible, including while typing or fading is rushed ahead by scroll), and `.hero-panels` / `.save-the-date` are `aria-hidden="true"` until the panels element's trigger (`t >= 1.55`) and again once the page-4 background's text exit completes (0.6s into that span); visible animated panel text is `aria-hidden="true"` and `.sr-only` plain-text copies carry each chapter for screen readers. `.page4-content` is `aria-hidden="true"` until the page-4 copy trigger (`t >= 4.38`), then exposes its normal text; the divider and pin SVGs stay `aria-hidden="true"`.
 - Semantic HTML: `<button role="button" tabindex="0">`, `aria-label` on interactive elements.
 - Focus styles preserved (`outline:none` only with custom `:focus-visible` equivalent via `-webkit-tap-highlight-color`).
 - Color contrast: all text on backgrounds meets WCAG AA (plum on parchment/cream, cream on plum).
@@ -584,10 +639,10 @@ names, the host line, the 4-line story, and the two chapter-2 panel captions.
 - **Embedded audio**: `assets/background.mp3` (2,529,838 bytes, ~156 s, 128 kbps stereo) is inlined as a base64 `data:audio/mpeg;base64,…` URI on `#bgm`; this adds ~3.37 MB to `index.html` and is fetched as part of the HTML document rather than as a separate request. `preload="auto"` decodes it up front so tapping the envelope starts playback with no buffering delay.
 - **Fonts**: `preconnect` + async stylesheet (`media="print" onload="this.media='all'"`, `<noscript>` fallback) + `display=swap`; only two families. The external CSS no longer blocks first paint / CSS image discovery.
 - **Intro-first network priority**: `<link rel="preload" as="image" fetchpriority="high">` for `envelope-body.svg` + `envelope-flap.svg`; the `.bg` `envelope-body.webp` is a normal CSS background. Hero art is in `data-src` (no request at parse) with `fetchpriority="low"`, and `loadHero()` only injects `src`s once the envelope face + flap have loaded (or on tap). `gsap.min.js` + `ScrollTrigger.min.js` are injected by `loadGsap()` at the same point (not in initial HTML). Result: the envelope's ~439 KB (body 180 KB + flap 171 KB + webp 88 KB) no longer competes with ~9.5 MB of hero art + scripts; under a 250 KB/s / 150 ms throttle the face completes ~2 s instead of ~4.6 s, and on normal connections the hero art loads right after in time for the envelope opening.
-- **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~171 KB, `envelope-body.svg` ~180 KB; gzip to ~106/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI), chapter 2 `scene-blush.webp` (~474 KB, 2048×3072; extracted from the 5.7 MB supplied SVG's embedded PNG), two pre-blurred sidebar backdrops `scene-blur.webp` (~1.8 KB) and `scene-blush-blur.webp` (~2.3 KB; both 192×288, blur/brightness/saturation baked in), plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.scene` and `.scene-front` share the same `scene.svg` URL; `.scene-blush` reads `scene-blush.webp`; each backdrop reads its own pre-blurred WebP. `.hero-backdrop*` are `display:none` at `max-aspect-ratio:2/3` (full-bleed phone stage hides them).
+- **Images**: two self-contained intro SVGs (`envelope-flap.svg` ~171 KB, `envelope-body.svg` ~180 KB; gzip to ~106/~131 KB) plus `envelope-body.webp` (~88 KB) used only for `.bg`. Loaded once, cached. The petal field is embedded at `1568×784` — the same on-screen resolution as the old WebPs. Hero: `assets/hero/scene.svg` (~3 MB after dropping its duplicate `xlink:href` data URI), chapter 2 `scene-blush.webp` (~474 KB, 2048×3072; extracted from the 5.7 MB supplied SVG's embedded PNG), chapter 3 `assets/page-4.webp` (~2.0 MB lossless with alpha, 899×2000, tall arched plate with hanging lamps and ribbons), two pre-blurred sidebar backdrops `scene-blur.webp` (~1.8 KB) and `scene-blush-blur.webp` (~2.3 KB; both 192×288, blur/brightness/saturation baked in), plus five placed overlays (`bunting.svg` ~679 KB, `balloon-pink.svg` ~744 KB, `balloon-sage.svg` ~653 KB, `balloon-blue.svg` ~589 KB); flower/petal SVGs (~47–201 KB each) are not requested until placed. `.scene` and `.scene-front` share the same `scene.svg` URL; `.scene-blush` reads `scene-blush.webp`; `.scene-page4` reads `assets/page-4.webp`; each backdrop reads its own pre-blurred WebP. `.hero-backdrop*` are `display:none` at `max-aspect-ratio:2/3` (full-bleed phone stage hides them).
 - **Procedural textures**: Inline SVG data URLs — zero requests, GPU-friendly filters.
 - **No CDN / no analytics**: GSAP 3 core (~73 KB raw, ~28 KB gz) and ScrollTrigger (~45 KB raw) are vendored locally at `assets/vendor/`; no analytics, no tracking, no runtime third-party requests beyond Google Fonts.
-- **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-driven master timeline (direct `tl.time()` from scroll progress) for the copy exit and end hold, plus four triggered story/chapter-2 elements (8s typing, 1.5s text fade/blue-scene crossfade, 4.5s panels fade/parallax drift — Save the Date 1.5s, then left text 1.5s, then right text 1.5s, and 2.1s outro — 0.6s panels text exit left followed by 1.5s page-4 soft-fade) with scroll floors + snaps (opacity/transforms only; no pin, compositor-friendly sticky hero).
+- **First paint**: Intro envelope (preloaded) + `.bg` + hint; no canvas or JS-generated art. Hero scene/backdrop/text load after the envelope assets and are painted behind the intro so opening is a composite. On the page: `.rv` scroll-reveal, eight transform-only GSAP hero tweens (bunting + three balloons × rotation + yPercent), and the ScrollTrigger-driven master timeline (direct `tl.time()` from scroll progress) for the copy exit and end hold, plus five triggered story elements (8s typing, 1.5s text fade/blue-scene crossfade, 4.5s panels fade/parallax drift — Save the Date 1.5s, then left text 1.5s, then right text 1.5s, the 2.1s page-4 background element — 0.6s panels text exit left followed by 1.5s plate soft-fade, and the 2.2s page-4 copy entrance — message 1.1s, date/time overlapping by 0.55s, divider/location finishing at 2.2s) with scroll floors + snaps (opacity/transforms only; no pin, compositor-friendly sticky hero).
 - **Hero crossfade smoothness**: the blush crossfade animates opacity only (no live CSS `filter:blur` or scale on `.hero-backdrop-next`/`.scene-blush`), the side-bar backdrops are pre-blurred 192×288 WebPs and are hidden on full-bleed narrow stages, and `syncState` sets timeline time directly from scroll progress on every update (no scrub tween / catch-up easing). The fade/crossfade element only touches opacity/transform; result is 60 fps scroll-linked crossfade on desktop and phone with no lag behind wheel/touch scroll.
 
 ---
@@ -622,6 +677,7 @@ upgraded-memory/
 │   ├── envelope-body.svg   # face: petal field + vector mantra
 │   ├── envelope-body.webp  # original face bitmap, cropped for .bg
 │   ├── envelope-flap.svg   # flap: petal field + vector Ganesha
+│   ├── page-4.webp         # 899×2000 tall arched chapter 3 plate (page-4 background)
 │   ├── icons/
 │   │   ├── icon-180.png    # apple-touch-icon (blush scene square crop)
 │   │   ├── icon-192.png    # manifest icon (any)
@@ -652,10 +708,11 @@ upgraded-memory/
 | Swap envelope art | Replace `assets/envelope-*.svg` (keep 2:1, the flap's flat edge at 3.44%, and the vector ink), then re-check the knobs in *Asset contract* |
 | Swap hero art | Replace `assets/hero/*.svg`, then re-check the `.hero-art .*` percentages in *Hero* above; if the scene plate's arch moves, regenerate the `.scene-front` mask path from its new inner wall contour and regenerate `assets/hero/scene-blur.webp` (192×288, cover, blur/brightness/saturation baked in) |
 | Swap chapter 2 art | Replace `assets/hero/scene-blush.webp` (keep 2:3 with a clear sky pocket in the upper half); regenerate `assets/hero/scene-blush-blur.webp` (192×288, cover, blur/brightness/saturation baked in) from it |
+| Swap chapter 3 art / copy | Replace `assets/page-4.webp` (keep it tall, ~0.45 aspect, with a clear arch interior), then re-check `.page4-content` placement at phone and poster sizes; edit `CONFIG.page4Message/page4Time/page4Waiting/page4Venue` for copy (date reuses `CONFIG.saveDate`); set `CONFIG.mapUrl` (the Google Maps link variable near the top of the script) to the desired URL |
 | Adjust hero sway | Edit the `sway` array in `index.html` (`[selector, angle°, duration, delay, bob %, bobDuration, bobDelay]`; first row is the bunting) |
-| Adjust hero story & panel copy | Edit `CONFIG.story` (newlines = hard lines) and `CONFIG.panel2*/panel3*`; re-check line wrapping on narrow stages |
-| Adjust story/chapter 2 pacing | Edit the `heroStoryTransition()` constants: `TYPE_AT` (0.35 typing trigger), `TYPE_SECONDS` (8s typing at rest), `TYPE_END` (0.75 end of typing span; fade + blue-scene trigger), `FADE_SECONDS` (1.5s text fade + crossfade at rest), `FADE_END` (1.55 end of fade span; panels element triggers), `PANEL_AT` (`FADE_END`; panels element triggers — Save the Date first, then Sofia, then Luca), `PANEL_END` (2.28 end of panels span; outro trigger), `PANEL_SECONDS` (1.5s per block — 4.5s total for the panels timeline at rest: Save the Date 0→1.5s, left panel 1.5→3s, right panel 3→4.5s), `TEXT_EXIT_SECONDS` (0.6s panels text exit at rest), `PAGE4_SECONDS` (1.5s page-4 soft-fade at rest), `OUTRO_AT` (`PANEL_END`; text exit + page-4 fade trigger as one element), `OUTRO_END` (4.38 end of outro span), copy exit `0–0.4`, end hold `4.38–4.48`. Keep `.hero-wrap` `600svh` / pace near ~134svh per timeline unit. `syncState` sets `tl.time()` directly from scroll progress and `mapTime()` applies each element's snap after it auto-completes at rest, so the next scroll starts the next element with no dead band; all four story/chapter-2 elements are time-based at rest but floored by scroll progress across their spans (`TYPE_AT → TYPE_END`, `TYPE_END → FADE_END`, `PANEL_AT → PANEL_END`, `OUTRO_AT → OUTRO_END`) so rushing ahead rushes them. Keep element spans within `total` (master duration is the hold tween at `OUTRO_END` + 0.1) |
-| Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, `TYPE_SECONDS`, `FADE_SECONDS`, `PANEL_SECONDS` and the scrubbed timeline positions/durations in `heroStoryTransition()` |
+| Adjust hero story, panel & page-4 copy | Edit `CONFIG.story` (newlines = hard lines), `CONFIG.panel2*/panel3*`, `CONFIG.page4Message/page4Time/page4Waiting/page4Venue/mapUrl`; re-check line wrapping on narrow stages |
+| Adjust story/chapter pacing | Edit the `heroStoryTransition()` constants: `TYPE_AT` (0.35 typing trigger), `TYPE_SECONDS` (8s typing at rest), `TYPE_END` (0.75 end of typing span; fade + blue-scene trigger), `FADE_SECONDS` (1.5s text fade + crossfade at rest), `FADE_END` (1.55 end of fade span; panels element triggers), `PANEL_AT` (`FADE_END`; panels element triggers — Save the Date first, then Sofia, then Luca), `PANEL_END` (2.28 end of panels span; page-4 background trigger), `PANEL_SECONDS` (1.5s per block — 4.5s total for the panels timeline at rest: Save the Date 0→1.5s, left panel 1.5→3s, right panel 3→4.5s), `TEXT_EXIT_SECONDS` (0.6s panels text exit at rest), `PAGE4_SECONDS` (1.5s page-4 plate soft-fade at rest), `PAGE4_BG_AT` (`PANEL_END`; text exit + plate fade trigger as one element), `PAGE4_BG_END`/`PAGE4_TEXT_AT` (4.38 end of background span and page-4 copy trigger), `PAGE4_TEXT_SECONDS` (2.2s page-4 copy entrance at rest), `P4_LAYER_SECONDS` (1.1s per parallax layer), `PAGE4_TEXT_END` (5.28 end of copy span), copy exit `0–0.4`, end hold `5.28–5.38`. Keep `.hero-wrap` `700svh` / pace near ~130svh per timeline unit. `syncState` sets `tl.time()` directly from scroll progress and `mapTime()` applies each element's snap after it auto-completes at rest, so the next scroll starts the next element with no dead band; all five story/chapter elements are time-based at rest but floored by scroll progress across their spans (`TYPE_AT → TYPE_END`, `TYPE_END → FADE_END`, `PANEL_AT → PANEL_END`, `PAGE4_BG_AT → PAGE4_BG_END`, `PAGE4_TEXT_AT → PAGE4_TEXT_END`) so rushing ahead rushes them. Keep element spans within `total` (master duration is the hold tween at `PAGE4_TEXT_END` + 0.1) |
+| Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, `TYPE_SECONDS`, `FADE_SECONDS`, `PANEL_SECONDS`, `PAGE4_SECONDS`, `PAGE4_TEXT_SECONDS` and the scrubbed timeline positions/durations in `heroStoryTransition()` |
 | Swap background track | Replace `assets/background.mp3`, then re-encode it into the `src="data:audio/mpeg;base64,…"` of `<audio id="bgm">` in `index.html` (`python3 -c "import base64;print(base64.b64encode(open('assets/background.mp3','rb').read()).decode())"`); keep the tag before the inline `<script>` and preserve `loop` |
 
 ---
@@ -673,8 +730,8 @@ upgraded-memory/
 9. **Never add `pin:true` to the story ScrollTrigger** — JS pinning writes an inline `position:fixed` height measured from the initial toolbar-visible viewport; when mobile browser bars hide the viewport grows and exposes a white gap under the hero. The sticky `.hero-wrap` + `100lvh` solution is deliberate. If you edit `.hero-wrap` height, keep it `calc(100lvh + <scroll distance>)` so the hero always covers the expanded viewport.
 10. **Hero art uses `data-src`, not `src`** — `loadHero()` in the intro IIFE swaps in the `src`s and calls `loadGsap()` once the envelope face + flap load (or on tap). If you add a new hero image, give it `data-src` + `fetchpriority="low"` (otherwise it reloads the initial-load contention that delayed the mantra). Vendor GSAP/ScrollTrigger scripts are injected by `loadGsap()` with `async:false`; keep gsap first.
 11. **Staggered from/fromTo in a timeline** only renders the first target's starting values immediately — set hidden character states with `gsap.set(chars, …)` before `tl.to(chars, …)` or every character after the first stays visible at scroll 0.
-12. **Chapter 2 layers default hidden** — `.scene-blush`, `.hero-backdrop-next`, `.chapter2-veil` and `.hero-panels .panel` start at `opacity:0` in CSS; the fade element / panels element reveal them, so reduced-motion / missing-GSAP naturally leaves them hidden. Don't flip them visible in CSS, and keep panel text `aria-hidden` with `.sr-only` copies toggled by the wrapper's `aria-hidden` at the panels element's trigger (`t >= 1.55`). Keep the story text fade-out and the blue-scene soft-fade together in the fade element sharing the full `FADE_SECONDS` (never split them or make the story fade-out a separate short tween): the element must stay coherent whether playing at rest or being rushed by scroll. Save the Date, both panels and their parallax layers stay in one timeline/element, entering in order: Save the Date first (`0 → 1.5s`), left panel Sofia (`1.5 → 3s`), right panel Luca (`3 → 4.5s`), one floor/one snap; the panels text exit (`0 → 0.6s`) followed by the page-4 soft-fade (`0.6 → 2.1s`) stay in one outro timeline/element with one floor/one snap; all four story/chapter-2 elements are time-based at rest with scroll floors across their spans, so rushing ahead rushes each to completion before the next phase begins — never reintroduce a lock/gate that freezes chapter 2 while an element catches up.
-13. **Crossfade stays cheap and 1:1 with scroll** — `heroStoryTransition()` sets `tl.time()` directly from scroll progress in `syncState` (no scrub tween or numeric `scrub:1` catch-up ease, which reads as stop-start on linear opacity ramps in bursty scrolls), `.scene-blush` animates opacity only (no scale/filter), and the backdrop blur is baked into the low-res WebP assets instead of animating a full-screen CSS `filter:blur(46px)`. Don't reintroduce a live blur/transform on `.hero-backdrop-next` or a numeric scrub without re-checking frame pacing on desktop and phone. If any of the four triggered elements auto-completes before its span ends, its `{r, c: end}` snap anchor lets `mapTime` skip the unused span so the next scroll starts the next phase immediately (no dead band); scrolling back below an element's trigger in effective time resets it and clears its snap so re-entering replays it.
+12. **Chapter 2/3 layers default hidden** — `.scene-blush`, `.hero-backdrop-next`, `.chapter2-veil`, `.hero-panels .panel`, `.scene-page4` and `.page4-content .plx-*` start at `opacity:0` in CSS; the fade/panels/page-4 elements reveal them, so reduced-motion / missing-GSAP naturally leaves them hidden. Don't flip them visible in CSS, and keep panel text `aria-hidden` with `.sr-only` copies toggled by the wrapper's `aria-hidden` at the panels element's trigger (`t >= 1.55`). Keep the story text fade-out and the blue-scene soft-fade together in the fade element sharing the full `FADE_SECONDS` (never split them or make the story fade-out a separate short tween): the element must stay coherent whether playing at rest or being rushed by scroll. Save the Date, both panels and their parallax layers stay in one timeline/element, entering in order: Save the Date first (`0 → 1.5s`), left panel Sofia (`1.5 → 3s`), right panel Luca (`3 → 4.5s`), one floor/one snap; the panels text exit (`0 → 0.6s`) followed by the page-4 plate soft-fade (`0.6 → 2.1s`) stay in one page-4 background timeline/element with one floor/one snap; the closing copy's message, date/time and divider/location layers stay in one page-4 copy timeline/element with one floor/one snap; all five story/chapter elements are time-based at rest with scroll floors across their spans, so rushing ahead rushes each to completion before the next phase begins — never reintroduce a lock/gate that freezes a chapter while an element catches up.
+13. **Crossfade stays cheap and 1:1 with scroll** — `heroStoryTransition()` sets `tl.time()` directly from scroll progress in `syncState` (no scrub tween or numeric `scrub:1` catch-up ease, which reads as stop-start on linear opacity ramps in bursty scrolls), `.scene-blush` animates opacity only (no scale/filter), and the backdrop blur is baked into the low-res WebP assets instead of animating a full-screen CSS `filter:blur(46px)`. Don't reintroduce a live blur/transform on `.hero-backdrop-next` or a numeric scrub without re-checking frame pacing on desktop and phone. If any of the five triggered elements auto-completes before its span ends, its `{r, c: end}` snap anchor lets `mapTime` skip the unused span so the next scroll starts the next phase immediately (no dead band); scrolling back below an element's trigger in effective time resets it and clears its snap so re-entering replays it.
 
 ---
 
