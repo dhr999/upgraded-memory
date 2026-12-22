@@ -247,10 +247,10 @@ body.opened .invite{opacity:1;pointer-events:auto}
 /* Chapter 3 — page 4: the tall arch plate soft-fades in as one triggered
    element, then the closing copy enters as a second element in three
    parallax layers (message → date/time → divider/location). */
-.page4-content{position:absolute;z-index:2;left:0;right:0;top:44%;
+.page4-content{position:absolute;z-index:2;left:0;right:0;top:calc(40% + 1cm);
   width:min(82%,560px);margin:0 auto;text-align:center;pointer-events:none}
 .page4-content .plx{will-change:transform,opacity}
-.p4-message,.p4-date,.p4-time,.p4-divider,.p4-waiting,.p4-place{opacity:0}
+.p4-message,.p4-date,.p4-time,.p4-divider,.p4-waiting,.p4-place,.p4-map{opacity:0}
 .p4-message{font:400 clamp(1.08rem,6cqw,2.4rem)/1.35 var(--serif);
   color:var(--crimson);margin:0 auto}
 .p4-date{font:400 clamp(1.05rem,5.4cqw,2.2rem)/1.15 var(--serif);
@@ -262,13 +262,21 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .p4-divider{width:clamp(150px,50cqw,300px);margin:clamp(10px,3.2cqw,20px) auto;
   color:#FF6C8A;line-height:0}
 .p4-divider svg{display:block;width:100%;height:auto}
-.p4-waiting{font:400 clamp(.62rem,2.6cqw,.95rem)/1.5 var(--serif);
+.p4-waiting{font:400 clamp(.78rem,3.4cqw,1.15rem)/1.5 var(--serif);
   color:var(--crimson);margin:0}
 .p4-place{display:flex;align-items:center;justify-content:center;
   gap:clamp(4px,1.1cqw,7px);
-  font:400 clamp(.64rem,2.6cqw,.95rem)/1.4 var(--serif);
+  font:400 clamp(.78rem,3.4cqw,1.15rem)/1.4 var(--serif);
   color:var(--crimson);margin:clamp(4px,1.6cqw,9px) 0 0}
 .p4-pin{width:clamp(9px,2.1cqw,13px);height:auto;flex:none}
+.p4-map{display:flex;align-items:center;justify-content:center;
+  width:fit-content;margin:clamp(10px,3.6cqw,14px) auto 0;padding:4px;
+  border-radius:12px;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.p4-map svg{display:block;width:clamp(38px,10cqw,56px);height:auto;
+  transition:transform .18s ease}
+.p4-map:hover svg,.p4-map:focus-visible svg{transform:scale(1.07)}
+.p4-map:focus-visible{outline:2px solid var(--crimson);outline-offset:2px}
+.page4-content[aria-hidden="true"] .p4-map{pointer-events:none}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
 .cue{position:absolute;z-index:3;left:50%;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px) + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
@@ -431,6 +439,15 @@ body.opened .invite{opacity:1;pointer-events:auto}
             </svg>
             <span data-bind="page4Venue"></span>
           </p>
+          <a class="p4-map plx plx-front" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer" aria-label="Open location in Google Maps (opens in a new tab)" title="Open in Google Maps">
+            <svg viewBox="-55.5 0 367 367" aria-hidden="true" focusable="false">
+              <path d="M70.5853976,271.865254 C81.1995596,285.391378 90.8598594,299.639537 99.4963338,314.50654 C106.870174,328.489419 109.94381,337.97007 115.333495,354.817346 C118.638014,364.124835 121.625069,366.902652 128.046515,366.902652 C135.045169,366.902652 138.219816,362.176756 140.672953,354.867852 C145.766819,338.95854 149.763988,326.815514 156.069992,315.343493 C168.443902,293.193112 183.819296,273.510299 198.927732,254.592287 C203.018698,249.238677 229.462067,218.047767 241.366994,193.437035 C241.366994,193.437035 255.999233,166.402027 255.999233,128.645368 C255.999233,93.3274168 241.569017,68.8321265 241.569017,68.8321265 L200.024428,79.9578224 L174.793197,146.408963 L168.552129,155.57215 L167.303915,157.231625 L165.64444,159.309576 L162.729537,162.628525 L158.56642,166.791642 L136.098575,185.09637 L79.928962,217.528279 L70.5853976,271.865254 Z" fill="#34A853"/>
+              <path d="M12.6120081,188.891517 C26.3207125,220.205084 52.7568668,247.730719 70.6431185,271.8869 L165.64444,159.352866 C165.64444,159.352866 152.260416,176.856717 127.981579,176.856717 C100.939355,176.856717 79.0920095,155.2619 79.0920095,128.032084 C79.0920095,109.359386 90.325932,96.5309245 90.325932,96.5309245 L25.8373003,113.811107 L12.6120081,188.891517 Z" fill="#FBBC04"/>
+              <path d="M166.705061,5.78651629 C198.256727,15.959818 225.262874,37.3165365 241.597878,68.8104812 L165.673301,159.28793 C165.673301,159.28793 176.907223,146.228586 176.907223,127.671329 C176.907223,99.8065834 153.443693,78.990998 128.09702,78.990998 C104.128433,78.990998 90.3620076,96.4659886 90.3620076,96.4659886 L90.3620076,39.4666386 L166.705061,5.78651629 Z" fill="#4285F4"/>
+              <path d="M30.0148476,45.7654275 C48.8607087,23.2182162 82.0213432,0 127.736265,0 C149.915506,0 166.625695,5.82259183 166.625695,5.82259183 L90.2898565,96.5164943 L36.2054099,96.5164943 L30.0148476,45.7654275 Z" fill="#1A73E8"/>
+              <path d="M12.6120081,188.891517 C12.6120081,188.891517 0,164.194204 0,128.414485 C0,94.5972757 13.145926,65.0369799 30.0148476,45.7654275 L90.3331471,96.5237094 L12.6120081,188.891517 Z" fill="#EA4335"/>
+            </svg>
+          </a>
         </div>
         <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"></path></svg></a>
       </div>
@@ -465,7 +482,10 @@ And little did we know, that moment held a universe yet to unfold.`,
   page4Message: "We cannot wait to share our special day with you. Please grace us with your precious presence.",
   page4Time: "5 o'clock in the evening",
   page4Waiting: "We are waiting for you at",
-  page4Venue: "123 Anywhere St., Any City"
+  page4Venue: "123 Anywhere St., Any City",
+  // Google Maps link opened by the map icon below the venue (edit this URL;
+  // if left blank it falls back to directions for page4Venue)
+  mapUrl: "https://www.google.com/maps/dir/?api=1&destination=123%20Anywhere%20St.%2C%20Any%20City"
 };
 
 /* ═══════ bindings ═══════ */
@@ -475,6 +495,10 @@ const TXT = {
   story: CONFIG.story
 };
 document.querySelectorAll('[data-bind]').forEach(el => { el.textContent = TXT[el.dataset.bind] ?? ''; });
+const mapLink = document.querySelector('.p4-map');
+if (mapLink) {
+  mapLink.href = CONFIG.mapUrl.trim() || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(TXT.page4Venue)}`;
+}
 document.title = `You're invited · ${names}`;
 document.querySelectorAll('.rv[data-d]').forEach(el => el.style.transitionDelay = el.dataset.d + 's');
 
@@ -598,6 +622,7 @@ function heroStoryTransition(){
     const p4Divider = document.querySelector('.p4-divider');
     const p4Waiting = document.querySelector('.p4-waiting');
     const p4Place = document.querySelector('.p4-place');
+    const p4Map = document.querySelector('.p4-map');
     const cue = document.querySelector('.cue');
     if (!wrap || !heroContent || !heroStory || !storyText) return;
 
@@ -643,7 +668,7 @@ function heroStoryTransition(){
     // Page-4 copy starts hidden and slightly low; each layer rises at its own
     // rate inside the single page-4 text element.
     const p4Mid = [p4Date, p4Time].filter(Boolean);
-    const p4Front = [p4Divider, p4Waiting, p4Place].filter(Boolean);
+    const p4Front = [p4Divider, p4Waiting, p4Place, p4Map].filter(Boolean);
     if (p4Message) gsap.set(p4Message, {opacity: 0, y: 54});
     if (p4Mid.length) gsap.set(p4Mid, {opacity: 0, y: 34});
     if (p4Front.length) gsap.set(p4Front, {opacity: 0, y: 16});
