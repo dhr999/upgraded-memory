@@ -23,7 +23,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Della+Respira&family=Great+Vibes&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
-  --plum:#54283F; --rose:#A65F68; --rose-deep:#84464F; --wine:#6E0B2E; --oldrose:#E7C8C0; --saffron:#D99A42; --parchment:#F3E9D8;
+  --plum:#54283F; --rose:#A65F68; --rose-deep:#84464F; --wine:#6E0B2E; --crimson:#D02231; --oldrose:#E7C8C0; --saffron:#D99A42; --parchment:#F3E9D8;
   --plum-deep:#2E1322; --cream:#FFF9EE; --rose-soft:#F0DDD8; --saffron-soft:#F1D5A2; --ink:#3A2430;
   --script:'Great Vibes','Snell Roundhand','Apple Chancery','Brush Script MT',cursive;
   --serif:'Della Respira',Georgia,'Times New Roman',serif;
@@ -160,7 +160,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
    stage is sized with 100lvh (large viewport = toolbars hidden), so when
    mobile browser bars slide away mid-scroll the sticky hero already covers
    the taller viewport — no white gap at the bottom, no lock-height mismatch. */
-.hero-wrap{position:relative;height:calc(100vh + 600vh);height:calc(100lvh + 600svh)}
+.hero-wrap{position:relative;height:calc(100vh + 700vh);height:calc(100lvh + 700svh)}
 .hero{position:sticky;top:0;overflow:hidden;isolation:isolate;
   display:flex;align-items:center;justify-content:center;text-align:center;
   background:#e7a5bb;--sw:100vw;--sh:100lvh;height:var(--sh)}
@@ -244,6 +244,31 @@ body.opened .invite{opacity:1;pointer-events:auto}
   margin:0;letter-spacing:.1em}
 .hero-panels .plx{will-change:transform}
 .save-the-date .plx{will-change:transform}
+/* Chapter 3 — page 4: the tall arch plate soft-fades in as one triggered
+   element, then the closing copy enters as a second element in three
+   parallax layers (message → date/time → divider/location). */
+.page4-content{position:absolute;z-index:2;left:0;right:0;top:44%;
+  width:min(82%,560px);margin:0 auto;text-align:center;pointer-events:none}
+.page4-content .plx{will-change:transform,opacity}
+.p4-message,.p4-date,.p4-time,.p4-divider,.p4-waiting,.p4-place{opacity:0}
+.p4-message{font:400 clamp(1.08rem,6cqw,2.4rem)/1.35 var(--serif);
+  color:var(--crimson);margin:0 auto}
+.p4-date{font:400 clamp(1.05rem,5.4cqw,2.2rem)/1.15 var(--serif);
+  color:var(--crimson);letter-spacing:.12em;text-transform:uppercase;
+  margin:clamp(20px,6.5cqw,42px) 0 0}
+.p4-time{font:500 clamp(.6rem,2.6cqw,.95rem)/1.6 var(--sans);
+  color:var(--crimson);letter-spacing:.2em;text-transform:uppercase;
+  margin:clamp(3px,1.2cqw,8px) 0 0}
+.p4-divider{width:clamp(150px,50cqw,300px);margin:clamp(10px,3.2cqw,20px) auto;
+  color:#FF6C8A;line-height:0}
+.p4-divider svg{display:block;width:100%;height:auto}
+.p4-waiting{font:400 clamp(.62rem,2.6cqw,.95rem)/1.5 var(--serif);
+  color:var(--crimson);margin:0}
+.p4-place{display:flex;align-items:center;justify-content:center;
+  gap:clamp(4px,1.1cqw,7px);
+  font:400 clamp(.64rem,2.6cqw,.95rem)/1.4 var(--serif);
+  color:var(--crimson);margin:clamp(4px,1.6cqw,9px) 0 0}
+.p4-pin{width:clamp(9px,2.1cqw,13px);height:auto;flex:none}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
 .cue{position:absolute;z-index:3;left:50%;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px) + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
@@ -390,6 +415,23 @@ body.opened .invite{opacity:1;pointer-events:auto}
           </div>
           <p class="std-date plx plx-front" data-bind="saveDate">17.01.2027</p>
         </div>
+        <div class="page4-content" aria-hidden="true">
+          <p class="p4-message plx plx-back" data-bind="page4Message"></p>
+          <p class="p4-date plx plx-mid" data-bind="saveDate"></p>
+          <p class="p4-time plx plx-mid" data-bind="page4Time"></p>
+          <div class="p4-divider plx plx-front" aria-hidden="true">
+            <svg viewBox="11 0 84.25 5" fill="currentColor" focusable="false" aria-hidden="true">
+              <path d="M 58.21875 1.671875 C 57.976562 1.746094 57.808594 1.875 57.707031 2.03125 L 57.433594 1.84375 C 57.429688 1.839844 57.425781 1.839844 57.421875 1.835938 C 56.402344 1.140625 54.953125 1.027344 53.800781 1.503906 L 54.035156 1.253906 C 54.109375 1.179688 54.109375 1.0625 54.035156 0.988281 L 53.230469 0.132812 C 53.191406 0.09375 53.140625 0.0742188 53.085938 0.0742188 C 53.035156 0.0742188 52.984375 0.09375 52.945312 0.132812 L 52.136719 0.988281 C 52.066406 1.0625 52.066406 1.179688 52.136719 1.253906 L 52.375 1.503906 C 51.214844 1.027344 49.761719 1.140625 48.746094 1.84375 L 48.496094 2.015625 C 48.394531 1.867188 48.226562 1.742188 47.996094 1.671875 C 47.996094 1.671875 11.207031 2.386719 11.207031 2.386719 L 47.996094 3.101562 C 48.261719 3.023438 48.441406 2.875 48.535156 2.699219 L 48.78125 2.871094 C 48.785156 2.871094 48.789062 2.875 48.789062 2.875 C 49.398438 3.292969 50.15625 3.5 50.914062 3.5 C 51.441406 3.5 51.96875 3.398438 52.445312 3.199219 L 52.140625 3.523438 C 52.066406 3.597656 52.066406 3.714844 52.140625 3.789062 L 52.949219 4.644531 C 52.984375 4.683594 53.035156 4.703125 53.089844 4.703125 C 53.144531 4.703125 53.195312 4.683594 53.230469 4.644531 L 54.039062 3.789062 C 54.109375 3.714844 54.109375 3.597656 54.039062 3.523438 L 53.675781 3.136719 C 54.1875 3.378906 54.761719 3.5 55.339844 3.5 C 55.917969 3.5 56.859375 3.292969 57.464844 2.875 C 57.46875 2.871094 57.472656 2.871094 57.476562 2.867188 L 57.691406 2.71875 C 57.789062 2.886719 57.964844 3.027344 58.21875 3.101562 L 95.007812 2.386719 Z M 53.089844 0.550781 L 53.628906 1.121094 L 53.089844 1.691406 L 52.550781 1.121094 Z M 49.054688 2.476562 C 49.050781 2.476562 49.050781 2.472656 49.046875 2.472656 L 48.863281 2.34375 L 49.007812 2.242188 L 49.019531 2.238281 C 50.058594 1.519531 51.691406 1.519531 52.734375 2.238281 C 52.734375 2.238281 52.734375 2.238281 52.738281 2.238281 C 52.761719 2.253906 52.78125 2.273438 52.804688 2.289062 L 52.914062 2.371094 L 52.84375 2.421875 C 52.820312 2.441406 52.800781 2.457031 52.777344 2.472656 C 51.734375 3.195312 50.101562 3.195312 49.054688 2.476562 Z M 53.089844 4.226562 L 52.550781 3.65625 L 53.089844 3.085938 L 53.628906 3.65625 Z M 57.210938 2.46875 C 57.207031 2.472656 57.203125 2.472656 57.199219 2.476562 C 56.15625 3.195312 54.527344 3.195312 53.484375 2.476562 C 53.460938 2.460938 53.4375 2.445312 53.417969 2.429688 L 53.300781 2.34375 L 53.375 2.289062 C 53.398438 2.273438 53.417969 2.257812 53.441406 2.242188 C 54.484375 1.519531 56.117188 1.519531 57.164062 2.238281 C 57.167969 2.242188 57.171875 2.242188 57.175781 2.246094 L 57.355469 2.371094 L 57.214844 2.46875 Z M 57.210938 2.46875"/>
+            </svg>
+          </div>
+          <p class="p4-waiting plx plx-front" data-bind="page4Waiting"></p>
+          <p class="p4-place plx plx-front">
+            <svg class="p4-pin" viewBox="0 0 5.25 6.75" aria-hidden="true" focusable="false">
+              <path fill="#706D68" d="M 1.984375 0.3125 C 0.886719 0.3125 0 1.203125 0 2.296875 C 0 3.785156 1.984375 5.980469 1.984375 5.980469 C 1.984375 5.980469 3.96875 3.785156 3.96875 2.296875 C 3.96875 1.203125 3.078125 0.3125 1.984375 0.3125 Z M 1.984375 3.007812 C 1.59375 3.007812 1.277344 2.6875 1.277344 2.296875 C 1.277344 1.90625 1.59375 1.589844 1.984375 1.589844 C 2.375 1.589844 2.691406 1.90625 2.691406 2.296875 C 2.691406 2.6875 2.375 3.007812 1.984375 3.007812 Z M 1.984375 3.007812"/>
+            </svg>
+            <span data-bind="page4Venue"></span>
+          </p>
+        </div>
         <a class="cue" href="#details">Scroll<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"></path></svg></a>
       </div>
     </header>
@@ -418,7 +460,12 @@ And little did we know, that moment held a universe yet to unfold.`,
   panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember.",
   // Save the date on the blush page
   saveTheDate: "Save the Date",
-  saveDate: "17.01.2027"
+  saveDate: "17.01.2027",
+  // Chapter 3 — closing page (placeholders: edit freely; saveDate is reused)
+  page4Message: "We cannot wait to share our special day with you. Please grace us with your precious presence.",
+  page4Time: "5 o'clock in the evening",
+  page4Waiting: "We are waiting for you at",
+  page4Venue: "123 Anywhere St., Any City"
 };
 
 /* ═══════ bindings ═══════ */
@@ -544,6 +591,13 @@ function heroStoryTransition(){
     const stdBack = document.querySelector('.save-the-date .plx-back');
     const stdMid = document.querySelector('.save-the-date .plx-mid');
     const stdFront = document.querySelector('.save-the-date .plx-front');
+    const page4 = document.querySelector('.page4-content');
+    const p4Message = document.querySelector('.p4-message');
+    const p4Date = document.querySelector('.p4-date');
+    const p4Time = document.querySelector('.p4-time');
+    const p4Divider = document.querySelector('.p4-divider');
+    const p4Waiting = document.querySelector('.p4-waiting');
+    const p4Place = document.querySelector('.p4-place');
     const cue = document.querySelector('.cue');
     if (!wrap || !heroContent || !heroStory || !storyText) return;
 
@@ -586,13 +640,22 @@ function heroStoryTransition(){
     const stdLayers = [stdBack, stdMid, stdFront].filter(Boolean);
     if (std) gsap.set(std, {opacity: 0});
     if (stdLayers.length) gsap.set(stdLayers, {y: 0});
+    // Page-4 copy starts hidden and slightly low; each layer rises at its own
+    // rate inside the single page-4 text element.
+    const p4Mid = [p4Date, p4Time].filter(Boolean);
+    const p4Front = [p4Divider, p4Waiting, p4Place].filter(Boolean);
+    if (p4Message) gsap.set(p4Message, {opacity: 0, y: 54});
+    if (p4Mid.length) gsap.set(p4Mid, {opacity: 0, y: 34});
+    if (p4Front.length) gsap.set(p4Front, {opacity: 0, y: 16});
 
-    // The hero story has four triggered elements: the story typing, the text
+    // The hero story has five triggered elements: the story typing, the text
     // fade-out + blue-scene soft-fade as one element, the two text panels on
     // the blue scene as one element (Save the Date, then left panel, then
     // right panel, all with their parallax layers inside the same timeline),
-    // and the panels text exit followed by the page-4 soft-fade as one
-    // element. Each triggers
+    // the panels text exit followed by the page-4 background soft-fade as one
+    // element, and the page-4 closing copy as one element (message, then
+    // date/time, then divider/location, with their parallax layers inside the
+    // same timeline). Each triggers
     // plays on its own at rest, is floored by scroll across its span so
     // rushing ahead rushes it, and snaps the next phase to the end of the
     // element when it auto-completes early (skipping only unused scroll).
@@ -608,9 +671,13 @@ function heroStoryTransition(){
     const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Sofia, Luca)
     const TEXT_EXIT_SECONDS = 0.6;  // real seconds for the panels text exit to the left
     const PAGE4_SECONDS = 1.5;    // real seconds for the page-4 soft-fade at rest
-    const OUTRO_AT = PANEL_END;   // trigger: panels text exits left, then page-4 soft-fades in
-    const OUTRO_SECONDS = TEXT_EXIT_SECONDS + PAGE4_SECONDS;
-    const OUTRO_END = OUTRO_AT + OUTRO_SECONDS;
+    const PAGE4_BG_AT = PANEL_END; // trigger: panels exit left, then page-4 background soft-fades in
+    const PAGE4_BG_SECONDS = TEXT_EXIT_SECONDS + PAGE4_SECONDS;
+    const PAGE4_BG_END = PAGE4_BG_AT + PAGE4_BG_SECONDS;
+    const PAGE4_TEXT_AT = PAGE4_BG_END; // trigger: closing copy enters after the background fade
+    const PAGE4_TEXT_SECONDS = 2.2;     // real seconds for the copy entrance at rest
+    const PAGE4_TEXT_END = PAGE4_TEXT_AT + 0.9; // copy span ends; end hold
+    const P4_LAYER_SECONDS = PAGE4_TEXT_SECONDS / 2; // per-layer entrance duration
 
     let currentR = 0;    // latest raw timeline time from scroll progress
     let currentT = 0;    // latest effective (snapped) timeline time
@@ -692,14 +759,14 @@ function heroStoryTransition(){
       });
     }
 
-    // Outro — after the panels have entered, the panels and Save the Date
-    // block fade out together to the left (0 → 0.6s) and page-4.png then
-    // soft-fades in over the clean scene (0.6 → 2.1s) as one triggered
-    // element: one floor, one snap, so the fade-out flows straight into the
-    // final page without a separate trigger in between.
-    let outroEl = null;
+    // Page-4 background — after the panels have entered, the panels and Save
+    // the Date block fade out together to the left (0 → 0.6s) and the tall
+    // page-4 plate soft-fades in over the clean scene (0.6 → 2.1s) as one
+    // triggered element: one floor, one snap, so the fade-out flows straight
+    // into the final page without a separate trigger in between.
+    let page4BgEl = null;
     if (panelEls.length || scenePage4) {
-      outroEl = addElement(OUTRO_AT, OUTRO_END, t => {
+      page4BgEl = addElement(PAGE4_BG_AT, PAGE4_BG_END, t => {
         panelEls.forEach(panel => {
           t.to(panel, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
         });
@@ -710,6 +777,23 @@ function heroStoryTransition(){
         }, null, TEXT_EXIT_SECONDS);
         if (scenePage4) {
           t.to(scenePage4, {opacity: 1, ease: 'none', duration: PAGE4_SECONDS}, TEXT_EXIT_SECONDS);
+        }
+      });
+    }
+
+    // Page-4 copy — one triggered element for the whole closing block. The
+    // message (back), date/time (mid) and divider/location (front) enter in
+    // sequence with different upward drifts so the layers parallax, but the
+    // element has one floor and one snap. A single scroll therefore animates
+    // the whole block; at rest the three layers still arrive in order.
+    if (p4Message) {
+      addElement(PAGE4_TEXT_AT, PAGE4_TEXT_END, t => {
+        t.to(p4Message, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, 0);
+        if (p4Mid.length) {
+          t.to(p4Mid, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, P4_LAYER_SECONDS * 0.5);
+        }
+        if (p4Front.length) {
+          t.to(p4Front, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, P4_LAYER_SECONDS);
         }
       });
     }
@@ -759,10 +843,11 @@ function heroStoryTransition(){
         t < TYPE_AT ? 'true'
         : t < TYPE_END ? 'false'
         : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
-      const panelsGone = outroEl ? outroEl.tl.time() >= TEXT_EXIT_SECONDS : t >= OUTRO_END;
+      const panelsGone = page4BgEl ? page4BgEl.tl.time() >= TEXT_EXIT_SECONDS : t >= PAGE4_BG_END;
       const panelsHidden = t < PANEL_AT || panelsGone;
       if (panels) panels.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
       if (std) std.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
+      if (page4) page4.setAttribute('aria-hidden', t < PAGE4_TEXT_AT ? 'true' : 'false');
       tl.time(t);
     };
 
@@ -777,12 +862,12 @@ function heroStoryTransition(){
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
     if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
 
-    // Phases 2–5 — typing, text fade + blue-scene crossfade, the panels
-    // element, and the outro (text exit + page-4 soft-fade) are the
-    // triggered elements defined above.
+    // Phases 2–6 — typing, text fade + blue-scene crossfade, the panels
+    // element, the page-4 background (text exit + plate soft-fade) and the
+    // page-4 copy are the triggered elements defined above.
 
-    tl.to({}, {duration: 0.1}, PANEL_END);   // hold after panels enter
-    tl.to({}, {duration: 0.1}, OUTRO_END);   // hold after text exit + page-4 soft-fade complete
+    tl.to({}, {duration: 0.1}, PANEL_END);      // hold after panels enter
+    tl.to({}, {duration: 0.1}, PAGE4_TEXT_END); // hold after page-4 copy enters
     total = tl.duration();
 
     // The timeline is built (and `total` is final) before the trigger is
