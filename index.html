@@ -221,17 +221,20 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .hero-art .scene-blush{will-change:opacity}
 .hero-art .scene-page4{will-change:opacity}
 .chapter2-veil{position:absolute;inset:0;background:#FFF8EC;opacity:0;pointer-events:none;will-change:opacity}
-.hero-panels{position:absolute;z-index:2;left:0;right:0;top:42%;padding:0 7cqw;
+.hero-panels{position:absolute;z-index:2;left:0;right:0;top:calc(42% - 2cm);padding:0 7cqw;
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:5cqw;
   pointer-events:none}
 .hero-panels .panel{min-width:0;opacity:0;text-align:left}
+.hero-panels .panel:not(.panel-invite){width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 .panel-kicker{font:500 clamp(.64rem,1.35cqw,.82rem)/1.6 var(--sans);letter-spacing:.28em;
   text-transform:uppercase;color:var(--plum);text-shadow:0 1px 0 rgba(255,249,238,.55)}
 .panel-title{font:400 clamp(1.6rem,5.05cqw,2.9rem)/1.15 var(--serif);color:var(--plum);
   margin-top:.28em;text-shadow:0 1px 0 rgba(255,249,238,.5)}
-.panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.6 var(--serif);color:var(--ink);
-  margin-top:-.3em;text-shadow:0 1px 0 rgba(255,249,238,.45)}
-.save-the-date{position:absolute;z-index:2;left:0;right:0;top:20%;
+.panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.5 var(--serif);color:var(--ink);
+  margin-top:-.6em;text-shadow:0 1px 0 rgba(255,249,238,.45);white-space:pre-line}
+.hero-panels .panel-invite{grid-column:1/-1;text-align:left;margin-top:calc(clamp(16px,4cqw,34px) + 1cm)}
+.panel-invite .panel-text{margin:0 auto;max-width:640px;font-size:calc(clamp(.87rem,1.94cqw,1.13rem) + 3pt)}
+.save-the-date{position:absolute;z-index:2;left:0;right:0;top:calc(20% - 1.5cm);
   width:90%;max-width:640px;margin:0 auto;text-align:center;opacity:0;pointer-events:none}
 .std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--wine);margin:0}
 .std-divider{width:clamp(120px,32cqw,300px);display:flex;align-items:center;justify-content:center;
@@ -291,11 +294,11 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .eyebrow{font-size:.75rem;letter-spacing:.14em}
   .names{font-size:clamp(2.8rem,12.2cqw,8rem)}
   .hero-intro{margin-bottom:10px}
-  .hero-panels{top:43%;padding:0 5.5cqw;column-gap:4.5cqw}
+  .hero-panels{top:calc(43% - 2cm);padding:0 5.5cqw;column-gap:4.5cqw}
   .panel-kicker{font-size:.6rem;letter-spacing:.16em}
   .panel-title{font-size:clamp(1.42rem,6.7cqw,1.85rem)}
-  .panel-text{font-size:clamp(.8rem,2.7cqw,.9rem);line-height:1.6}
-  .save-the-date{top:20%}
+  .panel-text{font-size:clamp(.8rem,2.7cqw,.9rem);line-height:1.5}
+  .save-the-date{top:calc(20% - 1.5cm)}
   .std-text{font-size:clamp(1.3rem,5.8cqw,1.6rem)}
   .std-date{font-size:clamp(.95rem,4.4cqw,1.15rem)}
 }
@@ -392,6 +395,9 @@ body.opened .invite{opacity:1;pointer-events:auto}
             <p class="panel-title plx plx-mid" data-bind="panel3Title"></p>
             <p class="panel-text plx plx-front" data-bind="panel3Text"></p>
           </div>
+          <div class="panel panel-invite" aria-hidden="true">
+            <p class="panel-text plx plx-front" data-bind="panelInvite"></p>
+          </div>
           <div class="sr-only">
             <p data-bind="panel2Kicker"></p>
             <p data-bind="panel2Title"></p>
@@ -399,6 +405,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
             <p data-bind="panel3Kicker"></p>
             <p data-bind="panel3Title"></p>
             <p data-bind="panel3Text"></p>
+            <p data-bind="panelInvite"></p>
           </div>
         </div>
         <div class="save-the-date" aria-hidden="true">
@@ -460,8 +467,8 @@ body.opened .invite{opacity:1;pointer-events:auto}
 <script>
 /* ═══════ EDIT YOUR DETAILS HERE ═══════ */
 const CONFIG = {
-  nameA: "Sofia",
-  nameB: "Luca",
+  nameA: "Dhruv",
+  nameB: "Khushi",
   host: "Please join us in celebrating the",
   story: `In Vadodara, our paths remained apart,
 Till fate brought two wandering hearts to the UK.
@@ -470,22 +477,23 @@ began a story written in the stars.
 And little did we know, that moment held a universe yet to unfold.`,
   // Chapter 2 — placeholder copy for the two text panels (edit freely)
   panel2Kicker: "",
-  panel2Title: "Sofia",
-  panel2Text: "Join us for laughter, music and warm company as our two families come together beside the water.",
+  panel2Title: "Dhruv",
+  panel2Text: "Laadka of\nNimesh Thakkar\nAnju Thakkar\nHetvi Thakkar",
   panel3Kicker: "",
-  panel3Title: "Luca",
-  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember.",
+  panel3Title: "Khushi",
+  panel3Text: "Laadki of\nDevang Thakkar\nManali Thakkar\nPumpu & Macku",
+  panelInvite: "The Thakkar family cordially invites you to be part of our special day.",
   // Save the date on the blush page
   saveTheDate: "Save the Date",
   saveDate: "17.01.2027",
   // Chapter 3 — closing page (placeholders: edit freely; saveDate is reused)
   page4Message: "We cannot wait to share our special day with you. Please grace us with your precious presence.",
-  page4Time: "5 o'clock in the evening",
+  page4Time: "7 o'clock in the evening",
   page4Waiting: "We are waiting for you at",
-  page4Venue: "123 Anywhere St., Any City",
+  page4Venue: "Hampton by Hilton, Alkapuri",
   // Google Maps link opened by the map icon below the venue (edit this URL;
   // if left blank it falls back to directions for page4Venue)
-  mapUrl: "https://www.google.com/maps/dir/?api=1&destination=123%20Anywhere%20St.%2C%20Any%20City"
+  mapUrl: "https://maps.app.goo.gl/NfRrxpYagFLggi2t9"
 };
 
 /* ═══════ bindings ═══════ */
@@ -693,7 +701,7 @@ function heroStoryTransition(){
     const FADE_END = 1.55;        // fade span ends; panels element triggers
     const PANEL_AT = FADE_END;    // trigger: Save the Date, then left panel, then right
     const PANEL_END = 2.28;       // panels span ends; outro element triggers
-    const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Sofia, Luca)
+    const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Dhruv, Khushi, invite)
     const TEXT_EXIT_SECONDS = 0.6;  // real seconds for the panels text exit to the left
     const PAGE4_SECONDS = 1.5;    // real seconds for the page-4 soft-fade at rest
     const PAGE4_BG_AT = PANEL_END; // trigger: panels exit left, then page-4 background soft-fades in
@@ -753,7 +761,7 @@ function heroStoryTransition(){
     });
 
     const panelEls = panels ? gsap.utils.toArray('.hero-panels .panel') : [];
-    const panelData = panelEls.slice(0, 2).map(panel => ({
+    const panelData = panelEls.map(panel => ({
       el: panel,
       back: gsap.utils.toArray('.plx-back', panel),
       mid: gsap.utils.toArray('.plx-mid', panel),
