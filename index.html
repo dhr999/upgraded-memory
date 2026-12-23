@@ -225,12 +225,13 @@ body.opened .invite{opacity:1;pointer-events:auto}
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:5cqw;
   pointer-events:none}
 .hero-panels .panel{min-width:0;opacity:0;text-align:left}
+.hero-panels .panel:not(.panel-invite){width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 .panel-kicker{font:500 clamp(.64rem,1.35cqw,.82rem)/1.6 var(--sans);letter-spacing:.28em;
   text-transform:uppercase;color:var(--plum);text-shadow:0 1px 0 rgba(255,249,238,.55)}
 .panel-title{font:400 clamp(1.6rem,5.05cqw,2.9rem)/1.15 var(--serif);color:var(--plum);
   margin-top:.28em;text-shadow:0 1px 0 rgba(255,249,238,.5)}
-.panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.6 var(--serif);color:var(--ink);
-  margin-top:-.6em;text-shadow:0 1px 0 rgba(255,249,238,.45)}
+.panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.5 var(--serif);color:var(--ink);
+  margin-top:-.6em;text-shadow:0 1px 0 rgba(255,249,238,.45);white-space:pre-line}
 .hero-panels .panel-invite{grid-column:1/-1;text-align:left;margin-top:calc(clamp(16px,4cqw,34px) + 1cm)}
 .panel-invite .panel-text{margin:0 auto;max-width:640px;font-size:calc(clamp(.87rem,1.94cqw,1.13rem) + 3pt)}
 .save-the-date{position:absolute;z-index:2;left:0;right:0;top:calc(20% - 1.5cm);
@@ -296,7 +297,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .hero-panels{top:calc(43% - 2cm);padding:0 5.5cqw;column-gap:4.5cqw}
   .panel-kicker{font-size:.6rem;letter-spacing:.16em}
   .panel-title{font-size:clamp(1.42rem,6.7cqw,1.85rem)}
-  .panel-text{font-size:clamp(.8rem,2.7cqw,.9rem);line-height:1.6}
+  .panel-text{font-size:clamp(.8rem,2.7cqw,.9rem);line-height:1.5}
   .save-the-date{top:calc(20% - 1.5cm)}
   .std-text{font-size:clamp(1.3rem,5.8cqw,1.6rem)}
   .std-date{font-size:clamp(.95rem,4.4cqw,1.15rem)}
@@ -477,10 +478,10 @@ And little did we know, that moment held a universe yet to unfold.`,
   // Chapter 2 — placeholder copy for the two text panels (edit freely)
   panel2Kicker: "",
   panel2Title: "Dhruv",
-  panel2Text: "Join us for laughter, music and warm company as our two families come together beside the water.",
+  panel2Text: "Laadka of\nNimesh Thakkar\nAnju Thakkar\nHetvi Thakkar",
   panel3Kicker: "",
   panel3Title: "Khushi",
-  panel3Text: "Lanterns, lotus blooms and a sky full of stars will set the scene for a night we will always remember.",
+  panel3Text: "Laadki of\nDevang Thakkar\nManali Thakkar\nPumpu & Macku",
   panelInvite: "The Thakkar family cordially invites you to be part of our special day.",
   // Save the date on the blush page
   saveTheDate: "Save the Date",
