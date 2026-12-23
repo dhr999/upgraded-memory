@@ -55,7 +55,7 @@ index.html
     ├── data-bind hydration (declarative text injection)
     ├── intro sequence (starts bgm on tap/key) + lazy loadHero()/loadGsap() (hero art + vendor scripts after intro art)
     ├── hero sway (GSAP: bunting + balloons, reduced-motion via gsap.matchMedia)
-    ├── hero story transition (ScrollTrigger progress → timeline time: copy exits → triggered 8s story typing (scroll-floored; snaps fade element to typing end at rest) → triggered 1.5s text fade + blush scene crossfade (scroll-floored; snaps panels to fade end at rest) → triggered panels fade/drift on blue screen (Save the Date → Sofia → Luca in one element; scroll-floored; snaps end hold at rest) → triggered panels exit + page-4 background soft-fade (one element; scroll-floored; snaps copy to background end at rest) → triggered page-4 copy entrance (message → date/time → divider/location, 3 parallax layers in one element; scroll-floored; snaps end hold at rest) → end hold, no pin)
+    ├── hero story transition (ScrollTrigger progress → timeline time: copy exits → triggered 8s story typing (scroll-floored; snaps fade element to typing end at rest) → triggered 1.5s text fade + blush scene crossfade (scroll-floored; snaps panels to fade end at rest) → triggered panels fade/drift on blue screen (Save the Date → Dhruv → Khushi in one element; scroll-floored; snaps end hold at rest) → triggered panels exit + page-4 background soft-fade (one element; scroll-floored; snaps copy to background end at rest) → triggered page-4 copy entrance (message → date/time → divider/location, 3 parallax layers in one element; scroll-floored; snaps end hold at rest) → end hold, no pin)
     └── IntersectionObserver scroll-reveal (.rv → .rv.in)
 
 dynamically injected after intro art: assets/vendor/gsap.min.js → assets/vendor/ScrollTrigger.min.js
@@ -429,7 +429,7 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   a gap. The timeline is built paused first, `total = tl.duration()` is
   taken, then the trigger is created. It owns only the copy exit and the end
   hold; the story typing, the text fade + blue-scene crossfade, the panels
-  element (Save the Date, Sofia, Luca), the page-4 background element (panels
+  element (Save the Date, Dhruv, Khushi), the page-4 background element (panels
   text exit + plate soft-fade), and the page-4 copy element (message →
   date/time → divider/location) are five separate triggered timelines:
   - `0 → 0.4`: `.hero-content` exits left (`xPercent:-170`, `opacity:0`,
@@ -453,10 +453,10 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
     - `0 → 1.5s`: `.save-the-date` fades `opacity:0 → 1` (`ease:'power1.out'`,
       `FADE_SECONDS * 0.6` at rest) while its layers drift `y:0 → −22 / −18 /
       −10` over `1.5s`.
-    - `1.5 → 3s`: the left `.panel` (Sofia) fades `opacity:0 → 1`
+    - `1.5 → 3s`: the left `.panel` (Dhruv) fades `opacity:0 → 1`
       (`ease:'power1.out'`) while its parallax layers drift `y:0 → −80`
       (`.plx-back`), `−40` (`.plx-mid`), `−20` (`.plx-front`).
-    - `3 → 4.5s`: the right `.panel` (Luca) does the same.
+    - `3 → 4.5s`: the right `.panel` (Khushi) does the same.
   - `2.28 → 4.38`: page-4 background element trigger/span (`PAGE4_BG_AT =
     PANEL_END` → `PAGE4_BG_END`, `PAGE4_BG_SECONDS = 2.1` =
     `TEXT_EXIT_SECONDS 0.6` + `PAGE4_SECONDS 1.5`). At rest the single timeline
@@ -503,11 +503,11 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   - Panels (`at = 1.55`, `end = 2.28`, `PANEL_SECONDS = 1.5`): one timeline
     owns Save the Date, both `.panel`s and all their `.plx-*` layers; it
     starts once when `t` reaches `PANEL_AT` and plays Save the Date first
-    (`0 → 1.5s`), then left panel Sofia (`1.5 → 3s`), then right panel Luca
+    (`0 → 1.5s`), then left panel Dhruv (`1.5 → 3s`), then right panel Khushi
     (`3 → 4.5s`) on its own at rest, floored across `1.55 → 2.28` (floor maps
     linearly onto the full 4.5s timeline, so at one-third span Save the Date
-    is complete and Sofia is starting, at two-thirds Sofia is complete and
-    Luca is starting, and all are guaranteed complete by `2.28`).
+    is complete and Dhruv is starting, at two-thirds Dhruv is complete and
+    Khushi is starting, and all are guaranteed complete by `2.28`).
   - Page-4 background (`at = 2.28`, `end = 4.38`, `PAGE4_BG_SECONDS = 2.1`):
     one timeline owns both the panels text exit and the page-4 plate fade. Both
     `.panel`s and `.save-the-date` slide left and fade out together
@@ -532,7 +532,7 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
     next scroll after typing therefore starts the fade element immediately
     (the jump from `t = r_p` to `0.75` is visually identical: full story on
     pink, fade progress 0); after the fade it starts the panels element
-    immediately (blue screen, Save the Date/Sofia/Luca hidden → `1.55`+);
+    immediately (blue screen, Save the Date/Dhruv/Khushi hidden → `1.55`+);
     after the panels it starts the page-4 background element (text exit +
     plate fade from `2.28`+); after the background it starts the page-4 copy
     element (from `4.38`+); after the copy it reaches the end hold. Rushing
@@ -541,8 +541,8 @@ tuck cleanly behind the arch wall and the panels clear the hero copy.
   - Resets: scrolling back so effective `t < el.at` resets that element
     (pause(0) and clear its snap) while earlier elements stay complete as
     long as effective time is still past their own triggers. E.g. below
-    `1.55` (`FADE_END`) resets the panels element (Save the Date, Sofia,
-    Luca) while the fade/crossfade stays complete; below `2.28` (`PANEL_END`)
+    `1.55` (`FADE_END`) resets the panels element (Save the Date, Dhruv,
+    Khushi) while the fade/crossfade stays complete; below `2.28` (`PANEL_END`)
     resets the page-4 background (text exit + plate fade) and the page-4 copy
     while the panels stay complete; below `4.38` (`PAGE4_TEXT_AT`) resets the
     page-4 copy while the page-4 background stays complete; below `0.75`
@@ -716,7 +716,7 @@ upgraded-memory/
 | Swap chapter 3 art / copy | Replace `assets/page-4.webp` (keep it tall, ~0.45 aspect, with a clear arch interior), then re-check `.page4-content` placement at phone and poster sizes; edit `CONFIG.page4Message/page4Time/page4Waiting/page4Venue` for copy (date reuses `CONFIG.saveDate`); set `CONFIG.mapUrl` (the Google Maps link variable near the top of the script) to the desired URL |
 | Adjust hero sway | Edit the `sway` array in `index.html` (`[selector, angle°, duration, delay, bob %, bobDuration, bobDelay]`; first row is the bunting) |
 | Adjust hero story, panel & page-4 copy | Edit `CONFIG.story` (newlines = hard lines), `CONFIG.panel2*/panel3*`, `CONFIG.page4Message/page4Time/page4Waiting/page4Venue/mapUrl`; re-check line wrapping on narrow stages |
-| Adjust story/chapter pacing | Edit the `heroStoryTransition()` constants: `TYPE_AT` (0.35 typing trigger), `TYPE_SECONDS` (8s typing at rest), `TYPE_END` (0.75 end of typing span; fade + blue-scene trigger), `FADE_SECONDS` (1.5s text fade + crossfade at rest), `FADE_END` (1.55 end of fade span; panels element triggers), `PANEL_AT` (`FADE_END`; panels element triggers — Save the Date first, then Sofia, then Luca), `PANEL_END` (2.28 end of panels span; page-4 background trigger), `PANEL_SECONDS` (1.5s per block — 4.5s total for the panels timeline at rest: Save the Date 0→1.5s, left panel 1.5→3s, right panel 3→4.5s), `TEXT_EXIT_SECONDS` (0.6s panels text exit at rest), `PAGE4_SECONDS` (1.5s page-4 plate soft-fade at rest), `PAGE4_BG_AT` (`PANEL_END`; text exit + plate fade trigger as one element), `PAGE4_BG_END`/`PAGE4_TEXT_AT` (4.38 end of background span and page-4 copy trigger), `PAGE4_TEXT_SECONDS` (2.2s page-4 copy entrance at rest), `P4_LAYER_SECONDS` (1.1s per parallax layer), `PAGE4_TEXT_END` (5.28 end of copy span), copy exit `0–0.4`, end hold `5.28–5.38`. Keep `.hero-wrap` `700svh` / pace near ~130svh per timeline unit. `syncState` sets `tl.time()` directly from scroll progress and `mapTime()` applies each element's snap after it auto-completes at rest, so the next scroll starts the next element with no dead band; all five story/chapter elements are time-based at rest but floored by scroll progress across their spans (`TYPE_AT → TYPE_END`, `TYPE_END → FADE_END`, `PANEL_AT → PANEL_END`, `PAGE4_BG_AT → PAGE4_BG_END`, `PAGE4_TEXT_AT → PAGE4_TEXT_END`) so rushing ahead rushes them. Keep element spans within `total` (master duration is the hold tween at `PAGE4_TEXT_END` + 0.1) |
+| Adjust story/chapter pacing | Edit the `heroStoryTransition()` constants: `TYPE_AT` (0.35 typing trigger), `TYPE_SECONDS` (8s typing at rest), `TYPE_END` (0.75 end of typing span; fade + blue-scene trigger), `FADE_SECONDS` (1.5s text fade + crossfade at rest), `FADE_END` (1.55 end of fade span; panels element triggers), `PANEL_AT` (`FADE_END`; panels element triggers — Save the Date first, then Dhruv, then Khushi), `PANEL_END` (2.28 end of panels span; page-4 background trigger), `PANEL_SECONDS` (1.5s per block — 4.5s total for the panels timeline at rest: Save the Date 0→1.5s, left panel 1.5→3s, right panel 3→4.5s), `TEXT_EXIT_SECONDS` (0.6s panels text exit at rest), `PAGE4_SECONDS` (1.5s page-4 plate soft-fade at rest), `PAGE4_BG_AT` (`PANEL_END`; text exit + plate fade trigger as one element), `PAGE4_BG_END`/`PAGE4_TEXT_AT` (4.38 end of background span and page-4 copy trigger), `PAGE4_TEXT_SECONDS` (2.2s page-4 copy entrance at rest), `P4_LAYER_SECONDS` (1.1s per parallax layer), `PAGE4_TEXT_END` (5.28 end of copy span), copy exit `0–0.4`, end hold `5.28–5.38`. Keep `.hero-wrap` `700svh` / pace near ~130svh per timeline unit. `syncState` sets `tl.time()` directly from scroll progress and `mapTime()` applies each element's snap after it auto-completes at rest, so the next scroll starts the next element with no dead band; all five story/chapter elements are time-based at rest but floored by scroll progress across their spans (`TYPE_AT → TYPE_END`, `TYPE_END → FADE_END`, `PANEL_AT → PANEL_END`, `PAGE4_BG_AT → PAGE4_BG_END`, `PAGE4_TEXT_AT → PAGE4_TEXT_END`) so rushing ahead rushes them. Keep element spans within `total` (master duration is the hold tween at `PAGE4_TEXT_END` + 0.1) |
 | Adjust animation speed | Tweak the transition durations in `.slide` / `.flap img`, `.intro.leave`, `TYPE_SECONDS`, `FADE_SECONDS`, `PANEL_SECONDS`, `PAGE4_SECONDS`, `PAGE4_TEXT_SECONDS` and the scrubbed timeline positions/durations in `heroStoryTransition()` |
 | Swap background track | Replace `assets/background.mp3`; `<audio id="bgm" loop preload="auto" src="assets/background.mp3">` in `index.html` references it directly (no re-encoding into the HTML). Keep the tag before the inline `<script>` and preserve `loop`/`preload`; the optional title/artist metadata in the source MP3 is present in the current file |
 
@@ -735,7 +735,7 @@ upgraded-memory/
 9. **Never add `pin:true` to the story ScrollTrigger** — JS pinning writes an inline `position:fixed` height measured from the initial toolbar-visible viewport; when mobile browser bars hide the viewport grows and exposes a white gap under the hero. The sticky `.hero-wrap` + `100lvh` solution is deliberate. If you edit `.hero-wrap` height, keep it `calc(100lvh + <scroll distance>)` so the hero always covers the expanded viewport.
 10. **Hero art uses `data-src`, not `src`** — `loadHero()` in the intro IIFE swaps in the `src`s and calls `loadGsap()` once the envelope face + flap load (or on tap). If you add a new hero image, give it `data-src` + `fetchpriority="low"` (otherwise it reloads the initial-load contention that delayed the mantra). Vendor GSAP/ScrollTrigger scripts are injected by `loadGsap()` with `async:false`; keep gsap first.
 11. **Staggered from/fromTo in a timeline** only renders the first target's starting values immediately — set hidden character states with `gsap.set(chars, …)` before `tl.to(chars, …)` or every character after the first stays visible at scroll 0.
-12. **Chapter 2/3 layers default hidden** — `.scene-blush`, `.hero-backdrop-next`, `.chapter2-veil`, `.hero-panels .panel`, `.scene-page4` and `.page4-content .plx-*` start at `opacity:0` in CSS; the fade/panels/page-4 elements reveal them, so reduced-motion / missing-GSAP naturally leaves them hidden. Don't flip them visible in CSS, and keep panel text `aria-hidden` with `.sr-only` copies toggled by the wrapper's `aria-hidden` at the panels element's trigger (`t >= 1.55`). Keep the story text fade-out and the blue-scene soft-fade together in the fade element sharing the full `FADE_SECONDS` (never split them or make the story fade-out a separate short tween): the element must stay coherent whether playing at rest or being rushed by scroll. Save the Date, both panels and their parallax layers stay in one timeline/element, entering in order: Save the Date first (`0 → 1.5s`), left panel Sofia (`1.5 → 3s`), right panel Luca (`3 → 4.5s`), one floor/one snap; the panels text exit (`0 → 0.6s`) followed by the page-4 plate soft-fade (`0.6 → 2.1s`) stay in one page-4 background timeline/element with one floor/one snap; the closing copy's message, date/time and divider/location layers stay in one page-4 copy timeline/element with one floor/one snap; all five story/chapter elements are time-based at rest with scroll floors across their spans, so rushing ahead rushes each to completion before the next phase begins — never reintroduce a lock/gate that freezes a chapter while an element catches up.
+12. **Chapter 2/3 layers default hidden** — `.scene-blush`, `.hero-backdrop-next`, `.chapter2-veil`, `.hero-panels .panel`, `.scene-page4` and `.page4-content .plx-*` start at `opacity:0` in CSS; the fade/panels/page-4 elements reveal them, so reduced-motion / missing-GSAP naturally leaves them hidden. Don't flip them visible in CSS, and keep panel text `aria-hidden` with `.sr-only` copies toggled by the wrapper's `aria-hidden` at the panels element's trigger (`t >= 1.55`). Keep the story text fade-out and the blue-scene soft-fade together in the fade element sharing the full `FADE_SECONDS` (never split them or make the story fade-out a separate short tween): the element must stay coherent whether playing at rest or being rushed by scroll. Save the Date, both panels and their parallax layers stay in one timeline/element, entering in order: Save the Date first (`0 → 1.5s`), left panel Dhruv (`1.5 → 3s`), right panel Khushi (`3 → 4.5s`), one floor/one snap; the panels text exit (`0 → 0.6s`) followed by the page-4 plate soft-fade (`0.6 → 2.1s`) stay in one page-4 background timeline/element with one floor/one snap; the closing copy's message, date/time and divider/location layers stay in one page-4 copy timeline/element with one floor/one snap; all five story/chapter elements are time-based at rest with scroll floors across their spans, so rushing ahead rushes each to completion before the next phase begins — never reintroduce a lock/gate that freezes a chapter while an element catches up.
 13. **Crossfade stays cheap and 1:1 with scroll** — `heroStoryTransition()` sets `tl.time()` directly from scroll progress in `syncState` (no scrub tween or numeric `scrub:1` catch-up ease, which reads as stop-start on linear opacity ramps in bursty scrolls), `.scene-blush` animates opacity only (no scale/filter), and the backdrop blur is baked into the low-res WebP assets instead of animating a full-screen CSS `filter:blur(46px)`. Don't reintroduce a live blur/transform on `.hero-backdrop-next` or a numeric scrub without re-checking frame pacing on desktop and phone. If any of the five triggered elements auto-completes before its span ends, its `{r, c: end}` snap anchor lets `mapTime` skip the unused span so the next scroll starts the next phase immediately (no dead band); scrolling back below an element's trigger in effective time resets it and clears its snap so re-entering replays it.
 
 ---
