@@ -206,7 +206,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
 /* Hero story — scroll-triggered text transition (lines → words → chars) */
 .hero-story{position:absolute;z-index:2;left:50%;top:34.2%;transform:translateX(-50%);
   width:90%;max-width:680px;text-align:center;opacity:0;pointer-events:none}
-.story-text{font:400 clamp(.968rem,1.936cqw,1.32rem)/1.7 var(--serif);color:var(--ink);
+.story-text{font:400 clamp(1rem,4.62cqw,1.32rem)/1.7 var(--serif);color:var(--ink);
   text-shadow:0 1px 0 rgba(255,244,236,.3)}
 .story-line{display:block}
 .story-word{display:inline-block;white-space:nowrap}
@@ -228,12 +228,12 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .hero-panels .panel:not(.panel-invite){width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 .panel-kicker{font:500 clamp(.64rem,1.35cqw,.82rem)/1.6 var(--sans);letter-spacing:.28em;
   text-transform:uppercase;color:var(--plum);text-shadow:0 1px 0 rgba(255,249,238,.55)}
-.panel-title{font:400 clamp(1.6rem,5.05cqw,2.9rem)/1.15 var(--serif);color:var(--plum);
+.panel-title{font:400 clamp(1.6rem,5.05cqw,2.9rem)/1.15 var(--serif);font-size:calc(clamp(1.6rem,5.05cqw,2.9rem) * 1.05);color:var(--plum);
   margin-top:.28em;text-shadow:0 1px 0 rgba(255,249,238,.5)}
-.panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.5 var(--serif);color:var(--ink);
+.panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.5 var(--serif);font-size:calc((clamp(.87rem,1.94cqw,1.13rem) + 8pt) * 1.05);color:var(--ink);
   margin-top:-.6em;text-shadow:0 1px 0 rgba(255,249,238,.45);white-space:pre-line}
-.hero-panels .panel-invite{grid-column:1/-1;text-align:left;margin-top:calc(clamp(16px,4cqw,34px) + 1cm)}
-.panel-invite .panel-text{margin:0 auto;max-width:640px;font-size:calc(clamp(.87rem,1.94cqw,1.13rem) + 3pt)}
+.hero-panels .panel-invite{grid-column:1/-1;text-align:center;margin-top:calc(clamp(16px,4cqw,34px) + 1cm)}
+.panel-invite .panel-text{margin:0 auto;max-width:640px;font-size:clamp(1.5rem,6cqw,2.6rem);line-height:1.2}
 .save-the-date{position:absolute;z-index:2;left:0;right:0;top:calc(20% - 1.5cm);
   width:90%;max-width:640px;margin:0 auto;text-align:center;opacity:0;pointer-events:none}
 .std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--wine);margin:0}
@@ -258,7 +258,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
   color:var(--crimson);margin:0 auto}
 .p4-date{font:400 clamp(1.05rem,5.4cqw,2.2rem)/1.15 var(--serif);
   color:var(--crimson);letter-spacing:.12em;text-transform:uppercase;
-  margin:clamp(20px,6.5cqw,42px) 0 0}
+  margin:calc(clamp(20px,6.5cqw,42px) + 1cm) 0 0}
 .p4-time{font:500 clamp(.6rem,2.6cqw,.95rem)/1.6 var(--sans);
   color:var(--crimson);letter-spacing:.2em;text-transform:uppercase;
   margin:clamp(3px,1.2cqw,8px) 0 0}
@@ -266,12 +266,14 @@ body.opened .invite{opacity:1;pointer-events:auto}
   color:#FF6C8A;line-height:0}
 .p4-divider svg{display:block;width:100%;height:auto}
 .p4-waiting{font:400 clamp(.78rem,3.4cqw,1.15rem)/1.5 var(--serif);
+  font-size:clamp(1.05rem,5.4cqw,2.2rem);
   color:var(--crimson);margin:0}
 .p4-place{display:flex;align-items:center;justify-content:center;
   gap:clamp(4px,1.1cqw,7px);
   font:400 clamp(.78rem,3.4cqw,1.15rem)/1.4 var(--serif);
+  font-size:clamp(1.05rem,5.4cqw,2.2rem);
   color:var(--crimson);margin:clamp(4px,1.6cqw,9px) 0 0}
-.p4-pin{width:clamp(9px,2.1cqw,13px);height:auto;flex:none}
+.p4-pin{width:clamp(14px,3.34cqw,21px);height:auto;flex:none}
 .p4-map{display:flex;align-items:center;justify-content:center;
   width:fit-content;margin:clamp(10px,3.6cqw,14px) auto 0;padding:4px;
   border-radius:12px;pointer-events:auto;-webkit-tap-highlight-color:transparent}
@@ -296,8 +298,9 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .hero-intro{margin-bottom:10px}
   .hero-panels{top:calc(43% - 2cm);padding:0 5.5cqw;column-gap:4.5cqw}
   .panel-kicker{font-size:.6rem;letter-spacing:.16em}
-  .panel-title{font-size:clamp(1.42rem,6.7cqw,1.85rem)}
-  .panel-text{font-size:clamp(.8rem,2.7cqw,.9rem);line-height:1.5}
+  .panel-title{font-size:calc(clamp(1.42rem,6.7cqw,1.85rem) * 1.05)}
+  .panel-text{font-size:calc(clamp(.8rem,2.7cqw,.9rem) * 1.05);line-height:1.5}
+  .panel-invite .panel-text{font-size:clamp(1.3rem,5.8cqw,1.6rem)}
   .save-the-date{top:calc(20% - 1.5cm)}
   .std-text{font-size:clamp(1.3rem,5.8cqw,1.6rem)}
   .std-date{font-size:clamp(.95rem,4.4cqw,1.15rem)}
@@ -490,7 +493,7 @@ And little did we know, that moment held a universe yet to unfold.`,
   page4Message: "We cannot wait to share our special day with you. Please grace us with your precious presence.",
   page4Time: "7 o'clock in the evening",
   page4Waiting: "We are waiting for you at",
-  page4Venue: "Hampton by Hilton, Alkapuri",
+  page4Venue: "Hampton by Hilton, Opposite Alkapuri Club, Alkapuri",
   // Google Maps link opened by the map icon below the venue (edit this URL;
   // if left blank it falls back to directions for page4Venue)
   mapUrl: "https://maps.app.goo.gl/NfRrxpYagFLggi2t9"
