@@ -233,7 +233,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .panel-text{font:400 clamp(.87rem,1.94cqw,1.13rem)/1.5 var(--serif);font-size:calc((clamp(.87rem,1.94cqw,1.13rem) + 8pt) * 1.05);color:var(--ink);
   margin-top:-.6em;text-shadow:0 1px 0 rgba(255,249,238,.45);white-space:pre-line}
 .hero-panels .panel-invite{grid-column:1/-1;text-align:center;margin-top:calc(clamp(16px,4cqw,34px) + 1cm)}
-.panel-invite .panel-text{margin:0 auto;max-width:640px;font-size:clamp(1.5rem,6cqw,2.6rem);line-height:1.2}
+.panel-invite .panel-text{margin:0 auto;max-width:640px;font-size:clamp(1.35rem,5.4cqw,2.34rem);line-height:1.2}
 .save-the-date{position:absolute;z-index:2;left:0;right:0;top:calc(20% - 1.5cm);
   width:90%;max-width:640px;margin:0 auto;text-align:center;opacity:0;pointer-events:none}
 .std-text{font:400 clamp(1.5rem,6cqw,2.6rem)/1.2 var(--serif);color:var(--wine);margin:0}
@@ -284,7 +284,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
 .page4-content[aria-hidden="true"] .p4-map{pointer-events:none}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
-.cue{position:absolute;z-index:3;left:50%;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px) + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
+.cue{position:absolute;z-index:3;left:50%;bottom:calc(10px + 4cm);bottom:calc(10px + 4cm + env(safe-area-inset-bottom,0px) + 100lvh - 100dvh);transform:translateX(-50%);text-decoration:none;color:var(--navy);
   font:500 .66rem var(--sans);letter-spacing:.34em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:2px;
   padding:6px 14px 5px 19px;border-radius:999px;background:rgba(255,247,240,.74);box-shadow:0 4px 14px -8px rgba(60,20,40,.5);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -300,7 +300,7 @@ body.opened .invite{opacity:1;pointer-events:auto}
   .panel-kicker{font-size:.6rem;letter-spacing:.16em}
   .panel-title{font-size:calc(clamp(1.42rem,6.7cqw,1.85rem) * 1.05)}
   .panel-text{font-size:calc(clamp(.8rem,2.7cqw,.9rem) * 1.05);line-height:1.5}
-  .panel-invite .panel-text{font-size:clamp(1.3rem,5.8cqw,1.6rem)}
+  .panel-invite .panel-text{font-size:clamp(1.17rem,5.22cqw,1.44rem)}
   .save-the-date{top:calc(20% - 1.5cm)}
   .std-text{font-size:clamp(1.3rem,5.8cqw,1.6rem)}
   .std-date{font-size:clamp(.95rem,4.4cqw,1.15rem)}
@@ -485,13 +485,13 @@ And little did we know, that moment held a universe yet to unfold.`,
   panel3Kicker: "",
   panel3Title: "Khushi",
   panel3Text: "Laadki of\nDevang Thakkar\nManali Thakkar\nPumpu & Macku",
-  panelInvite: "The Thakkar family cordially invites you to be part of our special day.",
+  panelInvite: "The Thakkar family cordially invites you to be part of our special day",
   // Save the date on the blush page
   saveTheDate: "Save the Date",
   saveDate: "17.01.2027",
   // Chapter 3 — closing page (placeholders: edit freely; saveDate is reused)
   page4Message: "We cannot wait to share our special day with you. Please grace us with your precious presence.",
-  page4Time: "7 o'clock in the evening",
+  page4Time: "7.30 in the evening",
   page4Waiting: "We are waiting for you at",
   page4Venue: "Hampton by Hilton, Opposite Alkapuri Club, Alkapuri",
   // Google Maps link opened by the map icon below the venue (edit this URL;
@@ -671,8 +671,8 @@ function heroStoryTransition(){
     gsap.set(chars, {opacity: 0, y: 9});
     // The Save the Date block belongs to the blush chapter only: pin its start
     // state explicitly (not just the CSS opacity) so no timeline can reveal it
-    // while the story is still typing or fading. It is animated solely by the
-    // panels element, which triggers at PANEL_AT = FADE_END.
+    // while the story is still typing or fading. It is animated inside the
+    // combined blush element right after the story fade + scene crossfade.
     const stdLayers = [stdBack, stdMid, stdFront].filter(Boolean);
     if (std) gsap.set(std, {opacity: 0});
     if (stdLayers.length) gsap.set(stdLayers, {y: 0});
@@ -684,35 +684,27 @@ function heroStoryTransition(){
     if (p4Mid.length) gsap.set(p4Mid, {opacity: 0, y: 34});
     if (p4Front.length) gsap.set(p4Front, {opacity: 0, y: 16});
 
-    // The hero story has five triggered elements: the story typing, the text
-    // fade-out + blue-scene soft-fade as one element, the two text panels on
-    // the blue scene as one element (Save the Date, then left panel, then
-    // right panel, all with their parallax layers inside the same timeline),
-    // the panels text exit followed by the page-4 background soft-fade as one
-    // element, and the page-4 closing copy as one element (message, then
-    // date/time, then divider/location, with their parallax layers inside the
-    // same timeline). Each triggers
-    // plays on its own at rest, is floored by scroll across its span so
-    // rushing ahead rushes it, and snaps the next phase to the end of the
-    // element when it auto-completes early (skipping only unused scroll).
-    // The master timeline below owns the copy exit and the end hold; its
-    // scrubbed phases stay linear with scroll.
+    // The hero story has three triggered elements: the story typing, the
+    // combined blush element (text fade + blue-scene crossfade followed by the
+    // two text panels), and the combined page-4 element (panels exit + page-4
+    // plate soft-fade followed by the closing copy). Each triggers, plays on
+    // its own at rest, is floored by scroll across its span so rushing ahead
+    // rushes it, and snaps the next phase to the end of the element when it
+    // auto-completes early (skipping only unused scroll). The master timeline
+    // below owns the copy exit and the end holds; its scrubbed phases stay
+    // linear with scroll.
     const TYPE_AT = 0.35;         // trigger: story typing begins
     const TYPE_SECONDS = 8;       // real seconds for the full story to type at rest
-    const TYPE_END = 0.75;        // typing span ends; fade + blue-scene element triggers
+    const TYPE_END = 0.75;        // typing span ends; combined blush element triggers
     const FADE_SECONDS = 1.5;     // real seconds for the text fade + scene crossfade at rest
-    const FADE_END = 1.55;        // fade span ends; panels element triggers
-    const PANEL_AT = FADE_END;    // trigger: Save the Date, then left panel, then right
-    const PANEL_END = 2.28;       // panels span ends; outro element triggers
-    const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Dhruv, Khushi, invite)
+    const PANEL_END = 2.28;       // combined blush span ends; combined page-4 element triggers
+    const PANEL_SECONDS = 1.5;    // real seconds per block (Save the Date, Dhruv, Khushi)
     const TEXT_EXIT_SECONDS = 0.6;  // real seconds for the panels text exit to the left
     const PAGE4_SECONDS = 1.5;    // real seconds for the page-4 soft-fade at rest
-    const PAGE4_BG_AT = PANEL_END; // trigger: panels exit left, then page-4 background soft-fades in
-    const PAGE4_BG_SECONDS = TEXT_EXIT_SECONDS + PAGE4_SECONDS;
-    const PAGE4_BG_END = PAGE4_BG_AT + PAGE4_BG_SECONDS;
-    const PAGE4_TEXT_AT = PAGE4_BG_END; // trigger: closing copy enters after the background fade
+    const PAGE4_BG_AT = PANEL_END; // trigger: panels exit, plate soft-fades, then copy enters
+    const PAGE4_COPY_START = TEXT_EXIT_SECONDS + PAGE4_SECONDS; // local time in page-4 element
     const PAGE4_TEXT_SECONDS = 2.2;     // real seconds for the copy entrance at rest
-    const PAGE4_TEXT_END = PAGE4_TEXT_AT + 0.9; // copy span ends; end hold
+    const PAGE4_TEXT_END = PAGE4_BG_AT + PAGE4_COPY_START + 0.9; // span ends; end hold
     const P4_LAYER_SECONDS = PAGE4_TEXT_SECONDS / 2; // per-layer entrance duration
 
     let currentR = 0;    // latest raw timeline time from scroll progress
@@ -746,10 +738,18 @@ function heroStoryTransition(){
       }, 0);
     });
 
-    const fadeEl = addElement(TYPE_END, FADE_END, t => {
-      // The text exit and the blue-scene crossfade are a single element sharing
-      // the full FADE_SECONDS so the story never lingers half-faded on the
-      // still-pink scene.
+    const panelEls = panels ? gsap.utils.toArray('.hero-panels .panel') : [];
+    const panelData = panelEls.map(panel => ({
+      el: panel,
+      back: gsap.utils.toArray('.plx-back', panel),
+      mid: gsap.utils.toArray('.plx-mid', panel),
+      front: gsap.utils.toArray('.plx-front', panel)
+    }));
+
+    // Hero → blush: the story exit and blue-scene crossfade flow straight into
+    // Save the Date and both panels inside one triggered element, so the text
+    // fade-in follows the background soft-fade without another scroll.
+    const blushEl = addElement(TYPE_END, PANEL_END, t => {
       t.to(heroStory, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: FADE_SECONDS}, 0);
       if (sceneNext && backdropNext) {
         t.to(sceneNext, {opacity: 1, ease: 'none', duration: FADE_SECONDS}, 0);
@@ -759,50 +759,32 @@ function heroStoryTransition(){
         t.to(veil, {opacity: 0.2, ease: 'sine.out', duration: FADE_SECONDS / 2}, 0);
         t.to(veil, {opacity: 0, ease: 'sine.in', duration: FADE_SECONDS / 2}, FADE_SECONDS / 2);
       }
-    }, () => {
-      heroStory.setAttribute('aria-hidden', 'true');
+      t.call(() => {
+        heroStory.setAttribute('aria-hidden', 'true');
+        if (panels) panels.setAttribute('aria-hidden', 'false');
+        if (std) std.setAttribute('aria-hidden', 'false');
+      }, null, FADE_SECONDS);
+      if (std) {
+        t.to(std, {opacity: 1, ease: 'power1.out', duration: FADE_SECONDS * 0.6}, FADE_SECONDS);
+        t.to(stdBack, {y: -22, ease: 'power1.out', duration: PANEL_SECONDS}, FADE_SECONDS);
+        t.to(stdMid, {y: -18, ease: 'power1.out', duration: PANEL_SECONDS}, FADE_SECONDS);
+        t.to(stdFront, {y: -10, ease: 'power1.out', duration: PANEL_SECONDS}, FADE_SECONDS);
+      }
+      panelData.forEach((panel, i) => {
+        const at = FADE_SECONDS + (i + 1) * PANEL_SECONDS;
+        t.to(panel.el, {opacity: 1, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+        t.to(panel.back, {y: -80, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+        t.to(panel.mid, {y: -40, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+        t.to(panel.front, {y: -20, ease: 'power1.out', duration: PANEL_SECONDS}, at);
+      });
     });
 
-    const panelEls = panels ? gsap.utils.toArray('.hero-panels .panel') : [];
-    const panelData = panelEls.map(panel => ({
-      el: panel,
-      back: gsap.utils.toArray('.plx-back', panel),
-      mid: gsap.utils.toArray('.plx-mid', panel),
-      front: gsap.utils.toArray('.plx-front', panel)
-    }));
-
-    // Save the Date and both panels on the blue scene are one triggered
-    // element, entering in order: Save the Date fades/drifts in first
-    // (0 → 1.5s), then the left panel (1.5 → 3s), then the right panel
-    // (3 → 4.5s), all inside the same timeline so the whole sequence is one
-    // scroll element with one floor and one snap. The drift lives in the
-    // element so an early snap never pops the parallax.
-    if (panelData.length) {
-      addElement(PANEL_AT, PANEL_END, t => {
-        if (std) {
-          t.to(std, {opacity: 1, ease: 'power1.out', duration: FADE_SECONDS * 0.6}, 0);
-          t.to(stdBack, {y: -22, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
-          t.to(stdMid, {y: -18, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
-          t.to(stdFront, {y: -10, ease: 'power1.out', duration: PANEL_SECONDS}, 0);
-        }
-        panelData.forEach((panel, i) => {
-          const at = (i + 1) * PANEL_SECONDS;
-          t.to(panel.el, {opacity: 1, ease: 'power1.out', duration: PANEL_SECONDS}, at);
-          t.to(panel.back, {y: -80, ease: 'power1.out', duration: PANEL_SECONDS}, at);
-          t.to(panel.mid, {y: -40, ease: 'power1.out', duration: PANEL_SECONDS}, at);
-          t.to(panel.front, {y: -20, ease: 'power1.out', duration: PANEL_SECONDS}, at);
-        });
-      });
-    }
-
-    // Page-4 background — after the panels have entered, the panels and Save
-    // the Date block fade out together to the left (0 → 0.6s) and the tall
-    // page-4 plate soft-fades in over the clean scene (0.6 → 2.1s) as one
-    // triggered element: one floor, one snap, so the fade-out flows straight
-    // into the final page without a separate trigger in between.
-    let page4BgEl = null;
-    if (panelEls.length || scenePage4) {
-      page4BgEl = addElement(PAGE4_BG_AT, PAGE4_BG_END, t => {
+    // Page-4 background + closing copy — one triggered element. The panels and
+    // Save the Date fade out to the left, the tall page-4 plate soft-fades in,
+    // then the closing copy enters automatically after the plate finishes.
+    let page4El = null;
+    if (panelEls.length || scenePage4 || p4Message) {
+      page4El = addElement(PAGE4_BG_AT, PAGE4_TEXT_END, t => {
         panelEls.forEach(panel => {
           t.to(panel, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: TEXT_EXIT_SECONDS}, 0);
         });
@@ -814,22 +796,17 @@ function heroStoryTransition(){
         if (scenePage4) {
           t.to(scenePage4, {opacity: 1, ease: 'none', duration: PAGE4_SECONDS}, TEXT_EXIT_SECONDS);
         }
-      });
-    }
-
-    // Page-4 copy — one triggered element for the whole closing block. The
-    // message (back), date/time (mid) and divider/location (front) enter in
-    // sequence with different upward drifts so the layers parallax, but the
-    // element has one floor and one snap. A single scroll therefore animates
-    // the whole block; at rest the three layers still arrive in order.
-    if (p4Message) {
-      addElement(PAGE4_TEXT_AT, PAGE4_TEXT_END, t => {
-        t.to(p4Message, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, 0);
-        if (p4Mid.length) {
-          t.to(p4Mid, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, P4_LAYER_SECONDS * 0.5);
-        }
-        if (p4Front.length) {
-          t.to(p4Front, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, P4_LAYER_SECONDS);
+        if (p4Message) {
+          t.call(() => {
+            if (page4) page4.setAttribute('aria-hidden', 'false');
+          }, null, PAGE4_COPY_START);
+          t.to(p4Message, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, PAGE4_COPY_START);
+          if (p4Mid.length) {
+            t.to(p4Mid, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, PAGE4_COPY_START + P4_LAYER_SECONDS * 0.5);
+          }
+          if (p4Front.length) {
+            t.to(p4Front, {opacity: 1, y: 0, duration: P4_LAYER_SECONDS, ease: 'power1.out'}, PAGE4_COPY_START + P4_LAYER_SECONDS);
+          }
         }
       });
     }
@@ -875,15 +852,18 @@ function heroStoryTransition(){
         }
       });
 
+      const blushTime = blushEl ? blushEl.tl.time() : t - TYPE_END;
+      const storyDone = blushTime >= FADE_SECONDS;
       heroStory.setAttribute('aria-hidden',
         t < TYPE_AT ? 'true'
         : t < TYPE_END ? 'false'
-        : fadeEl.tl.progress() >= 1 ? 'true' : 'false');
-      const panelsGone = page4BgEl ? page4BgEl.tl.time() >= TEXT_EXIT_SECONDS : t >= PAGE4_BG_END;
-      const panelsHidden = t < PANEL_AT || panelsGone;
+        : storyDone ? 'true' : 'false');
+      const panelsGone = page4El ? page4El.tl.time() >= TEXT_EXIT_SECONDS : t >= PAGE4_BG_AT + TEXT_EXIT_SECONDS;
+      const panelsHidden = !storyDone || panelsGone;
       if (panels) panels.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
       if (std) std.setAttribute('aria-hidden', panelsHidden ? 'true' : 'false');
-      if (page4) page4.setAttribute('aria-hidden', t < PAGE4_TEXT_AT ? 'true' : 'false');
+      const page4Time = page4El ? page4El.tl.time() : t - PAGE4_BG_AT;
+      if (page4) page4.setAttribute('aria-hidden', page4Time >= PAGE4_COPY_START ? 'false' : 'true');
       tl.time(t);
     };
 
@@ -898,9 +878,9 @@ function heroStoryTransition(){
     tl.to(heroContent, {xPercent: -170, opacity: 0, ease: 'power1.in', duration: 0.4}, 0);
     if (cue) tl.to(cue, {autoAlpha: 0, duration: 0.2, ease: 'none'}, 0.08);
 
-    // Phases 2–6 — typing, text fade + blue-scene crossfade, the panels
-    // element, the page-4 background (text exit + plate soft-fade) and the
-    // page-4 copy are the triggered elements defined above.
+    // Phases 2–4 — typing, the combined blush element (text fade + scene
+    // crossfade → panels), and the combined page-4 element (panels exit +
+    // plate soft-fade → closing copy) are the triggered elements above.
 
     tl.to({}, {duration: 0.1}, PANEL_END);      // hold after panels enter
     tl.to({}, {duration: 0.1}, PAGE4_TEXT_END); // hold after page-4 copy enters
